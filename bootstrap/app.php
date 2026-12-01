@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyBrochureCors;
 use App\Http\Middleware\AuthenticateApiWithKey;
 use App\Http\Middleware\ApplyPublicApiSecuritySettings;
 use App\Http\Middleware\CaptureCrudUndo;
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Di-prepend agar berjalan sebelum HandleCors global.
+        $middleware->prepend(ApplyBrochureCors::class);
+
         $middleware->alias([
             'admin.panel.access' => EnsureAdminPanelAccess::class,
             'admin.data.log' => LogAdminDataActivity::class,

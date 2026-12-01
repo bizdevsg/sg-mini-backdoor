@@ -171,6 +171,32 @@
         'items' => $contentItems,
     ];
 
+    if ($user?->can('manage-brochure') ?? false) {
+        $navigationSections[] = [
+            'heading' => 'Brosur Interaktif',
+            'items' => [
+                [
+                    'label' => 'Sales',
+                    'icon' => 'fa-solid fa-address-card',
+                    'href' => route('sales.index'),
+                    'active' => request()->routeIs('sales.*'),
+                ],
+                [
+                    'label' => 'Statistik',
+                    'icon' => 'fa-solid fa-chart-column',
+                    'href' => route('brochure-stats.index'),
+                    'active' => request()->routeIs('brochure-stats.*'),
+                ],
+                [
+                    'label' => 'Video Brosur',
+                    'icon' => 'fa-solid fa-film',
+                    'href' => route('brochure-videos.index'),
+                    'active' => request()->routeIs('brochure-videos.*'),
+                ],
+            ],
+        ];
+    }
+
     if ($canManageUserManagement) {
         $navigationSections[] = [
             'heading' => 'Sistem',

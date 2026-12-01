@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\BannerApiController;
 use App\Http\Controllers\Api\BeritaApiController;
 use App\Http\Controllers\Api\BeritaCategoryApiController;
+use App\Http\Controllers\Api\BrochureEventApiController;
+use App\Http\Controllers\Api\BrochureVideoApiController;
 use App\Http\Controllers\Api\ClientAreaApiController;
 use App\Http\Controllers\Api\ClientAreaTiktokVideoApiController;
 use App\Http\Controllers\Api\CompanyProfileController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Api\MassageApiController;
 use App\Http\Controllers\Api\PenghargaanApiController;
 use App\Http\Controllers\Api\PrivacyPolicyApiController;
 use App\Http\Controllers\Api\ProdukApiController;
+use App\Http\Controllers\Api\SalesApiController;
 use App\Http\Controllers\Api\SignalApiController;
 use App\Http\Controllers\Api\SignalCategoryApiController;
 use App\Http\Controllers\Api\TermsAndConditionsApiController;
@@ -21,6 +24,18 @@ use App\Http\Controllers\Api\TradingviewSymbolApiController;
 use App\Http\Controllers\Api\WakilPialangApiController;
 use App\Http\Controllers\Api\WakilPialangCategoryApiController;
 use Illuminate\Support\Facades\Route;
+
+// API brosur interaktif: dipanggil langsung dari browser pengunjung, jadi tanpa API key.
+// Sengaja tanpa 'api.activity.log' karena log itu menyimpan IP dan user agent.
+// Tidak ada route daftar sales.
+Route::prefix('v1')->group(function () {
+    Route::get('/sales/{slug}', [SalesApiController::class, 'show'])
+        ->middleware('throttle:brochure-sales');
+    Route::post('/brochure/events', [BrochureEventApiController::class, 'store'])
+        ->middleware('throttle:brochure-events');
+    Route::get('/brochure/videos', [BrochureVideoApiController::class, 'index'])
+        ->middleware('throttle:brochure-videos');
+});
 
 Route::prefix('v1')->middleware(['api.activity.log', 'api.settings', 'api.key'])->group(function () {
     Route::prefix('client-area')->group(function () {

@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('manage-user-management', fn (User $user): bool => $user->isSuperadmin());
         Gate::define('send-push-notification', fn (User $user): bool => $user->isSuperadmin());
+        Gate::define('manage-brochure', fn (User $user): bool => $user->isSuperadmin());
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = Str::lower((string) $request->string('email'));
@@ -38,5 +39,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by(Str::transliterate('contact-form|'.$request->ip()));
         });
 
+        RateLimiter::for('brochure-sales', function (Request $request): Limit {
+            return Limit::perMinute(60)->by('brochure-sales|'.$request->ip());
+        });
+
+        RateLimiter::for('brochure-events', function (Request $request): Limit {
+            return Limit::perMinute(120)->by('brochure-events|'.$request->ip());
+        });
+
+        RateLimiter::for('brochure-videos', function (Request $request): Limit {
+            return Limit::perMinute(60)->by('brochure-videos|'.$request->ip());
+        });
     }
 }

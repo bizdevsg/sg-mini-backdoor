@@ -59,6 +59,8 @@ class SystemActivitySubjectCatalog
             'tinymce-images' => 'Media Editor',
             'api-documentation' => 'Dokumentasi API',
             'push-notifications' => 'Notifikasi Push',
+            'sales' => 'Sales Brosur',
+            'brochure-videos' => 'Video Brosur',
             'unknown' => 'Unknown',
         ];
     }

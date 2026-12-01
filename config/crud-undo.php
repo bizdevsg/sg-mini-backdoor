@@ -12,6 +12,7 @@ use App\Models\Legalitas;
 use App\Models\Penghargaan;
 use App\Models\PrivacyPolicy;
 use App\Models\Produk;
+use App\Models\Sales;
 use App\Models\Signal;
 use App\Models\SignalCategory;
 use App\Models\TermsAndCondition;
@@ -50,5 +51,6 @@ return [
         TermsAndCondition::class => ['label' => 'Syarat dan ketentuan', 'files' => []],
         PrivacyPolicy::class => ['label' => 'Kebijakan privasi', 'files' => []],
         User::class => ['label' => 'User', 'files' => []],
+        Sales::class => ['label' => 'Sales', 'files' => []],
     ],
 ];

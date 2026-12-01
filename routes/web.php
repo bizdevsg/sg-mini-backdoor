@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BeritaCategoryController;
 use App\Http\Controllers\BeritaController;
+use App\Http\Controllers\BrochureStatsController;
+use App\Http\Controllers\BrochureVideoController;
 use App\Http\Controllers\ClientAreaSettingController;
 use App\Http\Controllers\ClientAreaTiktokVideoController;
 use App\Http\Controllers\CompanyProfileController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\PenghargaanController;
 use App\Http\Controllers\PrivacyPolicyController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\PushNotificationController;
+use App\Http\Controllers\SalesController;
 use App\Http\Controllers\SignalCategoryController;
 use App\Http\Controllers\SignalController;
 use App\Http\Controllers\SystemLogController;
@@ -265,6 +268,32 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
             Route::get('/{category}', [SystemLogController::class, 'show'])
                 ->whereIn('category', ['login', 'api', 'data'])
                 ->name('show');
+        });
+    Route::get('/brosur/statistik', [BrochureStatsController::class, 'index'])
+        ->middleware('can:manage-brochure')
+        ->name('brochure-stats.index');
+    Route::prefix('brosur/video')
+        ->name('brochure-videos.')
+        ->middleware('can:manage-brochure')
+        ->group(function () {
+            Route::get('/', [BrochureVideoController::class, 'index'])->name('index');
+            Route::get('/create', [BrochureVideoController::class, 'create'])->name('create');
+            Route::post('/', [BrochureVideoController::class, 'store'])->name('store');
+            Route::get('/{brochureVideo}/edit', [BrochureVideoController::class, 'edit'])->name('edit');
+            Route::put('/{brochureVideo}', [BrochureVideoController::class, 'update'])->name('update');
+            Route::patch('/{brochureVideo}/status', [BrochureVideoController::class, 'updateStatus'])->name('status');
+            Route::patch('/{brochureVideo}/move', [BrochureVideoController::class, 'move'])->name('move');
+        });
+    Route::prefix('brosur/sales')
+        ->name('sales.')
+        ->middleware('can:manage-brochure')
+        ->group(function () {
+            Route::get('/', [SalesController::class, 'index'])->name('index');
+            Route::get('/create', [SalesController::class, 'create'])->name('create');
+            Route::post('/', [SalesController::class, 'store'])->name('store');
+            Route::get('/{sales}/edit', [SalesController::class, 'edit'])->name('edit');
+            Route::put('/{sales}', [SalesController::class, 'update'])->name('update');
+            Route::patch('/{sales}/status', [SalesController::class, 'updateStatus'])->name('status');
         });
     Route::post('/tinymce/images', TinyMceImageController::class)->name('tinymce.images.store');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
