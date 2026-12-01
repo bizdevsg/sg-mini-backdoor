@@ -17,7 +17,7 @@
             @csrf
             @include('brochure-videos.partials.form', [
                 'confirmTitle' => 'Simpan video baru?',
-                'confirmMessage' => 'Pastikan ID video benar karena tidak bisa diubah. Upload file besar butuh waktu.',
+                'confirmMessage' => 'Pastikan judul dan videonya sudah benar. Upload file besar butuh waktu.',
                 'confirmActionLabel' => 'Ya, simpan',
                 'submitLabel' => 'Simpan Video',
             ])

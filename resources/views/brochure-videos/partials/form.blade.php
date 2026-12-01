@@ -15,18 +15,13 @@
 <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
     <div class="rounded-2xl border border-black/8 bg-black/3 p-6 space-y-5">
         <div>
-            <label for="key" class="{{ $labelClass }}">ID Video <span class="text-gold-soft">*</span></label>
-            @if ($video)
-                <p class="rounded-xl border border-black/8 bg-black/5 px-4 py-3 font-mono text-sm text-gold-soft">{{ $video->key }}</p>
-                <p class="mt-1.5 text-[11px] text-smoke/70">ID tidak bisa diubah karena dipakai brosur dan statistik.</p>
-            @else
-                <input id="key" name="key" type="text" maxlength="64" value="{{ old('key') }}" placeholder="Contoh: tutorial-1"
-                    class="{{ $inputClass }} font-mono {{ $errors->has('key') ? 'border-red-400/60' : 'border-black/8' }}" required>
-                <p class="mt-1.5 text-[11px] text-smoke/70">Huruf kecil, angka, dan strip. Tidak bisa diubah setelah disimpan.</p>
-                @error('key')
-                    <p class="mt-1.5 text-xs font-medium text-red-700">{{ $message }}</p>
-                @enderror
-            @endif
+            <p class="{{ $labelClass }}">ID Video</p>
+            <p class="break-all rounded-xl border border-black/8 bg-black/5 px-4 py-3 font-mono text-sm text-gold-soft">
+                {{ $video?->key ?? 'Dibuat otomatis' }}
+            </p>
+            <p class="mt-1.5 text-[11px] text-smoke/70">
+                {{ $video ? 'ID tetap sama walaupun judul diubah, karena dipakai brosur dan statistik.' : 'Dibuat dari judul ditambah kode unik saat disimpan.' }}
+            </p>
         </div>
 
         <div>

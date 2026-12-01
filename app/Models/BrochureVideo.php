@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'key',
@@ -29,6 +30,22 @@ class BrochureVideo extends Model
     protected $attributes = [
         'is_active' => true,
     ];
+
+    /**
+     * ID dari judul ditambah kode acak, contoh: cara-membuka-akun-k3f9a2. Hanya dipakai
+     * saat video dibuat; sesudahnya tetap karena dipakai brosur dan statistik.
+     */
+    public static function generateKey(string $title): string
+    {
+        // Disisakan ruang untuk "-" dan 6 karakter kode dari batas kolom 64.
+        $base = rtrim(substr(Str::slug($title), 0, 57), '-') ?: 'video';
+
+        do {
+            $key = $base.'-'.Str::lower(Str::random(6));
+        } while (static::query()->where('key', $key)->exists());
+
+        return $key;
+    }
 
     public function scopeOrdered(Builder $query): void
     {

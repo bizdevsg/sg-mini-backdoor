@@ -38,8 +38,9 @@ class BrochureVideoController extends Controller
         $path = $file === null ? null : $this->storeFile($file);
 
         try {
-            BrochureVideo::query()->create([
+            $video = BrochureVideo::query()->create([
                 ...$data,
+                'key' => BrochureVideo::generateKey($data['title']),
                 'file_path' => $path,
                 'external_url' => $path === null ? $data['external_url'] : null,
                 'sort_order' => (int) BrochureVideo::query()->max('sort_order') + 1,
@@ -47,12 +48,12 @@ class BrochureVideoController extends Controller
         } catch (QueryException $exception) {
             $this->deleteFile($path);
 
-            throw DuplicateEntryGuard::translate($exception, 'key', 'ID video ini baru saja dipakai. Gunakan ID lain.');
+            throw DuplicateEntryGuard::translate($exception, 'title', 'ID video gagal dibuat. Silakan simpan sekali lagi.');
         }
 
         return redirect()
             ->route('brochure-videos.index')
-            ->with('status', 'Video brosur berhasil ditambahkan.');
+            ->with('status', "Video brosur berhasil ditambahkan dengan ID {$video->key}.");
     }
 
     public function edit(BrochureVideo $brochureVideo): View

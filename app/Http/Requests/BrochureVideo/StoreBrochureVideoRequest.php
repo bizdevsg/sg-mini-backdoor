@@ -5,7 +5,6 @@ namespace App\Http\Requests\BrochureVideo;
 use App\Models\BrochureVideo;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreBrochureVideoRequest extends FormRequest
@@ -16,20 +15,11 @@ class StoreBrochureVideoRequest extends FormRequest
     }
 
     /**
+     * ID video sengaja tidak diterima dari form: dibuat otomatis oleh BrochureVideo::generateKey().
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
-    {
-        return [
-            'key' => ['required', 'string', 'max:64', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', Rule::unique('brochure_videos', 'key')],
-            ...$this->contentRules(),
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    protected function contentRules(): array
     {
         return [
             'title' => ['required', 'string', 'max:150'],
@@ -77,10 +67,7 @@ class StoreBrochureVideoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $key = $this->input('key');
-
         $this->merge([
-            'key' => is_string($key) ? strtolower(trim($key)) : $key,
             'is_active' => $this->boolean('is_active'),
         ]);
     }
@@ -91,8 +78,6 @@ class StoreBrochureVideoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'key.regex' => 'ID video hanya boleh huruf kecil, angka, dan tanda strip. Contoh: tutorial-1.',
-            'key.unique' => 'ID video ini sudah dipakai.',
             'video_file.mimetypes' => 'File harus video MP4.',
             'video_file.extensions' => 'File harus berekstensi .mp4.',
             'video_file.max' => 'Ukuran video maksimal 50 MB.',

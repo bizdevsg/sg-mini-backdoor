@@ -17,7 +17,6 @@ beforeEach(function () {
 function videoPayload(array $overrides = []): array
 {
     return array_merge([
-        'key' => 'tutorial-1',
         'title' => 'Tutorial Satu',
         'summary' => 'Cara membuka akun.',
         'external_url' => 'https://cdn.example.com/tutorial-1.mp4',
@@ -74,12 +73,12 @@ test('superadmin can open every page and sees the menu', function () {
 
 test('video can be created from a url', function () {
     $this->actingAs(User::factory()->superadmin()->create())
-        ->post(route('brochure-videos.store'), videoPayload(['key' => ' Tutorial-1 ']))
+        ->post(route('brochure-videos.store'), videoPayload())
         ->assertRedirect(route('brochure-videos.index'));
 
     $video = BrochureVideo::query()->sole();
 
-    expect($video->key)->toBe('tutorial-1')
+    expect($video->key)->toMatch('/\Atutorial-satu-[a-z0-9]{6}\z/')
         ->and($video->external_url)->toBe('https://cdn.example.com/tutorial-1.mp4')
         ->and($video->file_path)->toBeNull()
         ->and($video->sort_order)->toBe(1);
@@ -92,7 +91,7 @@ test('video can be uploaded and new videos go to the end', function () {
         ->post(route('brochure-videos.store'), videoPayload(['external_url' => '', 'video_file' => fakeMp4()]))
         ->assertRedirect(route('brochure-videos.index'));
 
-    $video = BrochureVideo::query()->where('key', 'tutorial-1')->sole();
+    $video = BrochureVideo::query()->where('title', 'Tutorial Satu')->sole();
 
     expect($video->file_path)->toStartWith('brochure-videos/')
         ->and($video->external_url)->toBeNull()
@@ -109,8 +108,6 @@ test('invalid input is rejected without storing anything', function (Closure $ov
     expect(BrochureVideo::query()->count())->toBe(0)
         ->and(Storage::disk('public')->allFiles())->toBe([]);
 })->with([
-    'id berspasi' => [fn () => ['key' => 'tutorial 1'], 'key'],
-    'id kosong' => [fn () => ['key' => ''], 'key'],
     'judul kosong' => [fn () => ['title' => ''], 'title'],
     'deskripsi terlalu panjang' => [fn () => ['summary' => str_repeat('a', 1001)], 'summary'],
     'tanpa sumber' => [fn () => ['external_url' => ''], 'video_file'],
@@ -129,18 +126,37 @@ test('file of exactly 50 MB is accepted', function () {
         ->assertValid();
 });
 
-test('video id must be unique and cannot be changed', function () {
-    $video = BrochureVideo::factory()->create(['key' => 'tutorial-1']);
+test('video id is generated from the title and never changes', function () {
     $this->actingAs(User::factory()->superadmin()->create());
 
-    $this->post(route('brochure-videos.store'), videoPayload())->assertInvalid(['key']);
+    // ID yang dikirim paksa diabaikan, dan judul kembar tetap menghasilkan ID berbeda.
+    $this->post(route('brochure-videos.store'), videoPayload(['key' => 'buatan-sendiri']));
+    $this->post(route('brochure-videos.store'), videoPayload());
 
+    $keys = BrochureVideo::query()->pluck('key');
+    expect($keys)->toHaveCount(2)
+        ->and($keys->unique())->toHaveCount(2)
+        ->and($keys[0])->toMatch('/\Atutorial-satu-[a-z0-9]{6}\z/');
+
+    $video = BrochureVideo::query()->where('key', $keys[0])->sole();
     $this->put(route('brochure-videos.update', $video), videoPayload(['key' => 'diganti', 'title' => 'Judul Baru']))
         ->assertRedirect(route('brochure-videos.index'));
 
-    expect($video->fresh()->key)->toBe('tutorial-1')
+    expect($video->fresh()->key)->toBe($keys[0])
         ->and($video->fresh()->title)->toBe('Judul Baru');
 });
+
+test('generated video id fits the column and works in event data', function (string $title, string $pattern) {
+    $key = BrochureVideo::generateKey($title);
+
+    expect($key)->toMatch($pattern)->and(strlen($key))->toBeLessThanOrEqual(64);
+
+    $this->postJson('/api/v1/brochure/events', ['event' => 'video_play', 'data' => ['video' => $key]])
+        ->assertStatus(202);
+})->with([
+    'hanya simbol' => ['!!!', '/\Avideo-[a-z0-9]{6}\z/'],
+    'sangat panjang' => [str_repeat('panjang ', 18), '/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
+]);
 
 test('editing keeps replaces or swaps the source and removes the old file', function () {
     $this->actingAs(User::factory()->superadmin()->create());
