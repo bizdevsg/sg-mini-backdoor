@@ -27,8 +27,16 @@ class StoreBeritaRequest extends FormRequest
             'is_notification' => ['nullable', 'boolean'],
             'is_breaking_news' => ['nullable', 'boolean'],
             'breaking_news_uat' => ['nullable', 'boolean', function ($attribute, $value, $fail): void {
-                if ($value && (! $this->user()->can('send-push-notification') || ! \App\Support\MiniMicroNotificationClient::targetsUat() || ! $this->boolean('is_breaking_news'))) {
-                    $fail('Tes UAT memerlukan akses superadmin, URL UAT yang valid, dan penanda breaking news.');
+                if (! $value) {
+                    return;
+                }
+
+                if (! $this->user()->can('send-push-notification')) {
+                    $fail('Hanya superadmin yang dapat mengirim notifikasi ke UAT.');
+                } elseif (! \App\Support\MiniMicroNotificationClient::targetsUat()) {
+                    $fail('URL UAT belum dikonfigurasi dengan benar.');
+                } elseif (! $this->boolean('is_breaking_news')) {
+                    $fail('Centang Tandai sebagai Breaking News untuk mengirim notifikasi breaking news ke UAT.');
                 }
             }],
         ];
@@ -39,7 +47,7 @@ class StoreBeritaRequest extends FormRequest
         $this->merge([
             'slug' => Berita::generateSlug($this->string('title_id')->toString()),
             'is_notification' => $this->boolean('is_notification'),
-            'is_breaking_news' => $this->boolean('is_breaking_news'),
+            'is_breaking_news' => $this->boolean('is_breaking_news') || $this->boolean('breaking_news_uat'),
         ]);
     }
 }

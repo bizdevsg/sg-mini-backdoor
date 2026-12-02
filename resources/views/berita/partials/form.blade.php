@@ -151,7 +151,7 @@
             <div class="mt-3 flex items-start gap-3 rounded-xl border border-black/6 bg-onyx/60 p-4">
                 <input type="hidden" name="is_breaking_news" value="0">
                 <input type="checkbox" id="is_breaking_news" name="is_breaking_news" value="1"
-                    @checked(old('is_breaking_news', $berita?->isBreakingNewsActive() ?? false))
+                    @checked(old('is_breaking_news', $berita?->isBreakingNewsActive() ?? false) || old('breaking_news_uat'))
                     class="mt-0.5 h-4 w-4 cursor-pointer rounded border-black/20 bg-onyx text-gold focus:ring-gold/30">
                 <div>
                     <label for="is_breaking_news" class="cursor-pointer select-none text-sm font-semibold text-ivory">
@@ -172,9 +172,9 @@
             @can('send-push-notification')
                 @if (\App\Support\MiniMicroNotificationClient::targetsUat())
                     <label class="mt-4 flex items-start gap-3 text-sm text-ivory">
-                        <input type="checkbox" name="breaking_news_uat" value="1" @checked(old('breaking_news_uat')) class="mt-0.5 h-4 w-4 rounded border-black/20 text-gold">
+                        <input type="checkbox" id="breaking_news_uat" name="breaking_news_uat" value="1" @checked(old('breaking_news_uat')) class="mt-0.5 h-4 w-4 rounded border-black/20 text-gold">
                         <span>Kirim notifikasi breaking news ke UAT
-                            <span class="mt-1 block text-xs leading-5 text-smoke/80">Saat breaking news baru diaktifkan, notifikasi sungguhan dikirim ke {{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}. Status breaking news tetap berubah di API berita bersama.</span>
+                            <span class="mt-1 block text-xs leading-5 text-smoke/80">Breaking news otomatis ditandai. Saat baru diaktifkan, notifikasi sungguhan dikirim ke {{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}. Status breaking news tetap berubah di API berita bersama.</span>
                         </span>
                     </label>
                     <x-forms.field-error field="breaking_news_uat" />
@@ -206,6 +206,18 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const uat = document.getElementById('breaking_news_uat');
+            const breaking = document.getElementById('is_breaking_news');
+            if (!uat || !breaking) return;
+            uat.addEventListener('change', () => { if (uat.checked) breaking.checked = true; });
+            breaking.addEventListener('change', () => { if (!breaking.checked) uat.checked = false; });
+        });
+    </script>
+@endpush
 
 <div class="flex items-center justify-end gap-3 border-t border-black/6 pt-6">
     <a href="{{ $cancelUrl }}"

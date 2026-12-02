@@ -88,7 +88,7 @@ test('activating breaking news can send a live notification to uat', function ()
     $this->actingAs(User::factory()->superadmin()->create())->post(route('berita.store', $category), [
         'author' => 'Editor', 'source' => 'Redaksi', 'title_id' => 'Berita uji',
         'title_en' => 'Test news', 'content_id' => 'Isi berita', 'content_en' => 'Content',
-        'is_breaking_news' => '1', 'breaking_news_uat' => '1',
+        'is_breaking_news' => '0', 'breaking_news_uat' => '1',
     ])->assertSessionHasNoErrors()->assertSessionHas('status', fn ($message) => str_contains($message, 'UAT'));
 
     $berita = Berita::query()->sole();

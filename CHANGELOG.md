@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Memperjelas pesan validasi dan petunjuk pilihan notifikasi breaking news UAT agar penyebab error dan kebutuhan mencentang breaking news mudah diketahui.
 - Memperbaiki error 500 pada API Video TikTok akibat import Storage ganda serta menghapus deklarasi duplikat terkait upload.
 - Mengirim notifikasi manual dan kirim ulang secara langsung tanpa worker antrean, sehingga admin segera melihat hasil pengiriman di riwayat.
 - Mengembalikan API banner lama untuk Mini Micro, menambahkan API khusus banner reguler, serta menyiapkan pemindahan banner yang sudah ada ke Mini Micro dan pembaruan cache.
@@ -8,6 +9,7 @@
 - Memperbaiki pesan respons 404 pengiriman notifikasi Mini Micro agar tidak langsung menyimpulkan device token hilang dan mengarahkan admin memeriksa alamat serta endpoint UAT, sambil mempertahankan pesan dari server.
 
 ### Changed
+- Mengaktifkan penanda breaking news secara otomatis saat superadmin memilih notifikasi UAT agar tidak perlu mencentang dua pilihan secara manual.
 - Memastikan opsi tes notifikasi breaking news UAT hanya tampil dan dapat dipakai superadmin, termasuk saat request dikirim langsung.
 - Memisahkan URL tes notifikasi Mini Micro UAT dari URL broadcast agar superadmin dapat menguji UAT saat broadcast menggunakan server utama; kirim ulang tes tetap menuju UAT.
 - Mengganti input upload gambar di seluruh form dengan dropzone yang mendukung drag & drop, pratinjau gambar sebelum disimpan, serta tombol ganti dan hapus pilihan.
