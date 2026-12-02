@@ -15,10 +15,30 @@
                         Pantau riwayat pengiriman notifikasi kepada pengguna aplikasi.
                     </p>
                 </div>
-                <a href="{{ route('push-notifications.create') }}"
-                    class="inline-flex w-fit items-center gap-2 rounded-xl bg-gold px-5 py-2.5 text-sm font-semibold text-obsidian shadow-[0_4px_18px_rgba(199,161,90,0.28)] transition hover:bg-gold-soft">
-                    <i class="fa-solid fa-plus text-xs"></i> Buat Notifikasi
-                </a>
+                <div class="flex flex-wrap items-center gap-3">
+                    @if ($canTestUat)
+                        <form action="{{ route('push-notifications.test') }}" method="POST" class="flex items-center gap-2">
+                            @csrf
+                            <select name="topic" aria-label="Topic tes"
+                                class="rounded-xl border border-black/8 bg-onyx px-3 py-2.5 text-sm text-champagne focus:border-gold/35 focus:outline-none">
+                                @foreach ($topics as $topic)
+                                    <option value="{{ $topic->value }}">{{ $topic->value }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" data-confirm-submit data-confirm-intent="save"
+                                data-confirm-title="Kirim notifikasi tes ke UAT?"
+                                data-confirm-message="Notifikasi tes sungguhan akan dikirim ke server {{ $uatTargetHost }} dan diterima HP penguji UAT. Tidak mempengaruhi jeda broadcast."
+                                data-confirm-action-label="Ya, kirim tes"
+                                class="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-500/15">
+                                <i class="fa-solid fa-flask text-xs"></i> Tes ke UAT
+                            </button>
+                        </form>
+                    @endif
+                    <a href="{{ route('push-notifications.create') }}"
+                        class="inline-flex w-fit items-center gap-2 rounded-xl bg-gold px-5 py-2.5 text-sm font-semibold text-obsidian shadow-[0_4px_18px_rgba(199,161,90,0.28)] transition hover:bg-gold-soft">
+                        <i class="fa-solid fa-plus text-xs"></i> Buat Notifikasi
+                    </a>
+                </div>
             </div>
         </div>
 

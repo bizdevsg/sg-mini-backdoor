@@ -28,15 +28,19 @@ class MiniMicroNotificationClient
      * @throws RuntimeException jika API key belum diatur.
      * @throws ConnectionException jika server tidak bisa dihubungi.
      */
-    public function send(array $payload, bool $dryRun): Response
+    public function send(array $payload, bool $dryRun, bool $uatTest = false): Response
     {
+        if ($uatTest && ! self::targetsUat()) {
+            throw new RuntimeException('Tes hanya bisa dikirim ke server UAT. Target saat ini: '.self::uatBaseUrlHost().'.');
+        }
+
         $apiKey = (string) config('services.mini_micro.api_key');
 
         if ($apiKey === '') {
             throw new RuntimeException('API key Mini Micro belum diatur. Isi MINI_MICRO_API_KEY pada file .env.');
         }
 
-        return Http::baseUrl(rtrim((string) config('services.mini_micro.base_url'), '/'))
+        return Http::baseUrl(rtrim((string) config($uatTest ? 'services.mini_micro.uat_base_url' : 'services.mini_micro.base_url'), '/'))
             ->acceptJson()
             ->asJson()
             ->withHeaders(['X-Api-Key' => $apiKey])
@@ -48,6 +52,23 @@ class MiniMicroNotificationClient
     public static function isDryRun(): bool
     {
         return (bool) config('services.mini_micro.dry_run', true);
+    }
+
+    /**
+     * Tes sungguhan hanya boleh menuju server UAT (host mengandung "uat"),
+     * supaya tidak pernah ter-broadcast ke pengguna produksi.
+     */
+    public static function targetsUat(): bool
+    {
+        $url = (string) config('services.mini_micro.uat_base_url');
+
+        return in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)
+            && str_contains(strtolower(self::uatBaseUrlHost()), 'uat');
+    }
+
+    public static function uatBaseUrlHost(): string
+    {
+        return (string) (parse_url((string) config('services.mini_micro.uat_base_url'), PHP_URL_HOST) ?: '-');
     }
 
     public static function baseUrlHost(): string

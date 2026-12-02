@@ -8,6 +8,8 @@
 - Memperbaiki pesan respons 404 pengiriman notifikasi Mini Micro agar tidak langsung menyimpulkan device token hilang dan mengarahkan admin memeriksa alamat serta endpoint UAT, sambil mempertahankan pesan dari server.
 
 ### Changed
+- Memastikan opsi tes notifikasi breaking news UAT hanya tampil dan dapat dipakai superadmin, termasuk saat request dikirim langsung.
+- Memisahkan URL tes notifikasi Mini Micro UAT dari URL broadcast agar superadmin dapat menguji UAT saat broadcast menggunakan server utama; kirim ulang tes tetap menuju UAT.
 - Mengganti input upload gambar di seluruh form dengan dropzone yang mendukung drag & drop, pratinjau gambar sebelum disimpan, serta tombol ganti dan hapus pilihan.
 - Melengkapi koleksi Bruno dengan request daftar dan detail Produk SPA, JFX, dan Prime serta daftar cakupan seluruh route API publik untuk memudahkan pengujian.
 - Memperbarui dokumentasi request Bruno Video TikTok dengan contoh respons `file_url`, termasuk nilai null dan batas upload MP4 100 MB.
@@ -21,6 +23,8 @@
 - Mengabaikan folder koleksi Bruno dan Postman yang belum dilacak Git agar koleksi lokal tidak ikut ditambahkan ke repository.
 
 ### Added
+- Menambahkan pilihan superadmin untuk mengirim notifikasi breaking news sungguhan ke UAT saat berita diaktifkan, sementara status breaking news tetap memakai API berita bersama.
+- Menambahkan tombol tes breaking news pada detail berita untuk mengirim payload dan news_id ke UAT tanpa mengubah status berita atau target broadcast production.
 - Menambahkan upload MP4 opsional hingga 100 MB pada Video TikTok dan `file_url` di API, termasuk penggantian file, dukungan Undo, serta pembaruan cache untuk data lama.
 - Menambahkan contoh konfigurasi Supervisor dan panduan Linux untuk menjalankan worker antrean secara otomatis, termasuk pemeriksaan job yang sudah menunggu sebelum worker dimulai.
 - Menambahkan koleksi Postman untuk daftar dan detail API banner reguler serta Mini Micro, dengan variabel URL dan API key untuk pengujian.

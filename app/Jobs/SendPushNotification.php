@@ -38,7 +38,7 @@ class SendPushNotification implements ShouldQueue
         $notification->increment('attempts');
 
         try {
-            $response = $client->send($notification->payload, $notification->dry_run);
+            $response = $client->send($notification->payload, $notification->dry_run, $notification->source_type === PushNotification::SOURCE_TEST);
         } catch (ConnectionException $exception) {
             $this->retryOrFail($notification, $logger, 'Server Mini Micro tidak bisa dihubungi: '.$exception->getMessage());
 

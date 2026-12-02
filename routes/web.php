@@ -259,6 +259,7 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
             Route::get('/', [PushNotificationController::class, 'index'])->name('index');
             Route::get('/create', [PushNotificationController::class, 'create'])->name('create');
             Route::post('/', [PushNotificationController::class, 'store'])->name('store');
+            Route::post('/tes', [PushNotificationController::class, 'test'])->name('test');
             Route::post('/{pushNotification}/retry', [PushNotificationController::class, 'retry'])->name('retry');
         });
     Route::prefix('system-logs')

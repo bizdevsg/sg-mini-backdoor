@@ -6,6 +6,7 @@ use App\Enums\PushNotificationStatus;
 use App\Enums\PushNotificationTopic;
 use App\Http\Requests\PushNotification\StorePushNotificationRequest;
 use App\Models\PushNotification;
+use App\Models\Berita;
 use App\Support\MiniMicroNotificationClient;
 use App\Support\PushNotificationService;
 use Illuminate\Contracts\View\View;
@@ -48,6 +49,9 @@ class PushNotificationController extends Controller
             'activeStatus' => $status,
             'isDryRun' => MiniMicroNotificationClient::isDryRun(),
             'targetHost' => MiniMicroNotificationClient::baseUrlHost(),
+            'canTestUat' => MiniMicroNotificationClient::targetsUat(),
+            'uatTargetHost' => MiniMicroNotificationClient::uatBaseUrlHost(),
+            'topics' => PushNotificationTopic::cases(),
         ]);
     }
 
@@ -95,6 +99,31 @@ class PushNotificationController extends Controller
             ->route('push-notifications.index')
             ->with('status', $this->statusMessage($notification->refresh()))
             ->with('status_type', $notification->status === PushNotificationStatus::Failed ? 'error' : null);
+    }
+
+    public function test(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['berita_id' => ['nullable', 'integer', 'exists:beritas,id']]);
+        $berita = isset($validated['berita_id']) ? Berita::query()->findOrFail($validated['berita_id']) : null;
+        $topic = PushNotificationTopic::tryFrom($request->string('topic')->toString()) ?? PushNotificationTopic::Announcement;
+        if ($berita) {
+            $topic = PushNotificationTopic::Announcement;
+        }
+
+        if (! MiniMicroNotificationClient::targetsUat()) {
+            return back()
+                ->with('status', 'Tes hanya bisa dikirim ke server UAT. Target saat ini: '.MiniMicroNotificationClient::uatBaseUrlHost().'.')
+                ->with('status_type', 'error');
+        }
+
+        $notification = $this->pushNotificationService->sendUatTest($request->user(), $topic, $berita);
+
+        return redirect()
+            ->route('push-notifications.index')
+            ->with('status', $notification->status === PushNotificationStatus::Sent
+                ? 'Tes UAT berhasil dikirim ke '.MiniMicroNotificationClient::uatBaseUrlHost().' (topic '.$topic->value.'). Cek HP penguji.'
+                : 'Tes UAT gagal: '.($notification->error_message ?: 'Periksa riwayat notifikasi.'))
+            ->with('status_type', $notification->status === PushNotificationStatus::Sent ? null : 'error');
     }
 
     public function retry(PushNotification $pushNotification): RedirectResponse

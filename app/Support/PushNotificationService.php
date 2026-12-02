@@ -28,7 +28,7 @@ class PushNotificationService
         [$title, $description] = match (true) {
             // Breaking news: judul notif tetap "Breaking News", judul berita jadi isi notifnya.
             $source instanceof Berita && $source->isBreakingNewsActive() => [
-                'Breaking News',
+                'Breaking News!',
                 (string) $source->title_id,
             ],
             $source instanceof Berita => [
@@ -109,6 +109,50 @@ class PushNotificationService
         return $notification;
     }
 
+    /**
+     * Kirim notifikasi tes sungguhan (bukan dry run) ke server UAT.
+     *
+     * @throws \RuntimeException jika target bukan server UAT.
+     */
+    public function sendUatTest(User $user, PushNotificationTopic $topic, ?Berita $berita = null): PushNotification
+    {
+        if (! MiniMicroNotificationClient::targetsUat()) {
+            throw new \RuntimeException('Tes hanya bisa dikirim ke server UAT. Target saat ini: '.MiniMicroNotificationClient::uatBaseUrlHost().'.');
+        }
+
+        $title = $berita ? 'Breaking News!' : '[TES UAT] Notifikasi uji';
+        $description = $berita
+            ? self::truncate((string) $berita->title_id, MiniMicroNotificationClient::DESCRIPTION_MAX)
+            : 'Tes notifikasi dari backoffice pada '.now()->format('d M Y H:i:s').'. Abaikan pesan ini.';
+
+        $payload = [
+            'topic' => $topic->value,
+            'title' => $title,
+            'description' => $description,
+            'broadcast' => true,
+        ];
+
+        if ($berita) {
+            $payload['news_id'] = $berita->id;
+        }
+
+        $notification = PushNotification::query()->create([
+            'user_id' => $user->id,
+            'topic' => $topic,
+            'title' => $title,
+            'description' => $description,
+            'source_type' => PushNotification::SOURCE_TEST,
+            'source_id' => $berita?->id,
+            'payload' => $payload,
+            'dry_run' => false,
+            'status' => PushNotificationStatus::Queued,
+        ]);
+
+        SendPushNotification::dispatchSync($notification->id);
+
+        return $notification->refresh();
+    }
+
     public function sendFromContent(User $user, Berita|Banner $source): PushNotification
     {
         $sourceType = $source instanceof Berita ? PushNotification::SOURCE_BERITA : PushNotification::SOURCE_BANNER;
@@ -125,14 +169,16 @@ class PushNotificationService
         ], synchronous: true)->refresh();
     }
 
-    public function contentSaveMessage(string $message, User $user, Berita|Banner $source, bool $send): array
+    public function contentSaveMessage(string $message, User $user, Berita|Banner $source, bool $send, bool $uatTest = false): array
     {
         if (! $send) {
             return ['message' => $message, 'type' => null];
         }
 
         try {
-            $notification = $this->sendFromContent($user, $source);
+            $notification = $uatTest && $source instanceof Berita
+                ? $this->sendUatTest($user, PushNotificationTopic::Announcement, $source)
+                : $this->sendFromContent($user, $source);
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -140,7 +186,7 @@ class PushNotificationService
         }
 
         return match ($notification->status) {
-            PushNotificationStatus::Sent => ['message' => $message.' Notifikasi berhasil dikirim.', 'type' => null],
+            PushNotificationStatus::Sent => ['message' => $message.($uatTest ? ' Notifikasi tes berhasil dikirim ke UAT.' : ' Notifikasi berhasil dikirim.'), 'type' => null],
             PushNotificationStatus::DryRun => ['message' => $message.' Dry run notifikasi berhasil; tidak dikirim ke pengguna.', 'type' => null],
             default => ['message' => $message.' Notifikasi gagal: '.($notification->error_message ?: 'Periksa riwayat notifikasi.'), 'type' => 'error'],
         };
@@ -175,6 +221,7 @@ class PushNotificationService
 
         $last = PushNotification::query()
             ->live()
+            ->where(fn ($query) => $query->whereNull('source_type')->orWhere('source_type', '!=', PushNotification::SOURCE_TEST))
             ->whereIn('status', [PushNotificationStatus::Queued, PushNotificationStatus::Sent])
             ->latest('created_at')
             ->first();

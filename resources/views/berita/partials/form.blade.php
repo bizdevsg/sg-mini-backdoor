@@ -169,6 +169,17 @@
                 </div>
             </div>
             <x-forms.field-error field="is_breaking_news" />
+            @can('send-push-notification')
+                @if (\App\Support\MiniMicroNotificationClient::targetsUat())
+                    <label class="mt-4 flex items-start gap-3 text-sm text-ivory">
+                        <input type="checkbox" name="breaking_news_uat" value="1" @checked(old('breaking_news_uat')) class="mt-0.5 h-4 w-4 rounded border-black/20 text-gold">
+                        <span>Kirim notifikasi breaking news ke UAT
+                            <span class="mt-1 block text-xs leading-5 text-smoke/80">Saat breaking news baru diaktifkan, notifikasi sungguhan dikirim ke {{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}. Status breaking news tetap berubah di API berita bersama.</span>
+                        </span>
+                    </label>
+                    <x-forms.field-error field="breaking_news_uat" />
+                @endif
+            @endcan
         </div>
 
         <div class="rounded-2xl border border-black/8 bg-black/3 p-5">

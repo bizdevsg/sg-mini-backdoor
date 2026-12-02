@@ -31,6 +31,11 @@ class UpdateBeritaRequest extends FormRequest
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'max:5120'],
             'is_notification' => ['nullable', 'boolean'],
             'is_breaking_news' => ['nullable', 'boolean'],
+            'breaking_news_uat' => ['nullable', 'boolean', function ($attribute, $value, $fail): void {
+                if ($value && (! $this->user()->can('send-push-notification') || ! \App\Support\MiniMicroNotificationClient::targetsUat() || ! $this->boolean('is_breaking_news'))) {
+                    $fail('Tes UAT memerlukan akses superadmin, URL UAT yang valid, dan penanda breaking news.');
+                }
+            }],
         ];
     }
 

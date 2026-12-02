@@ -30,10 +30,16 @@ return [
 
     'mini_micro' => [
         'base_url' => env('MINI_MICRO_BASE_URL', 'https://mmapiuat.sgberjangka.id'),
+        'uat_base_url' => env('MINI_MICRO_UAT_BASE_URL'),
         'api_key' => env('MINI_MICRO_API_KEY'),
         'dry_run' => (bool) env('MINI_MICRO_DRY_RUN', true),
         'broadcast_cooldown_minutes' => (int) env('MINI_MICRO_BROADCAST_COOLDOWN_MINUTES', 5),
         'timeout' => (int) env('MINI_MICRO_TIMEOUT', 15),
+    ],
+
+    'breaking_news' => [
+        // Lama breaking news aktif sejak diaktifkan (menit).
+        'ttl_minutes' => (int) env('BREAKING_NEWS_TTL_MINUTES', 60),
     ],
 
     'slack' => [

@@ -80,6 +80,45 @@ test('live mode sends an automatic broadcast without logOnly', function () {
     expect(PushNotification::query()->sole()->status)->toBe(PushNotificationStatus::Sent);
 });
 
+test('activating breaking news can send a live notification to uat', function () {
+    config(['services.mini_micro.base_url' => 'https://mmapi.sgberjangka.id', 'services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+    Http::fake(['mini-micro-uat.test/*' => Http::response(['headers' => ['statusCode' => 200]])]);
+    $category = BeritaCategory::query()->create(['name' => 'Market', 'slug' => 'market']);
+
+    $this->actingAs(User::factory()->superadmin()->create())->post(route('berita.store', $category), [
+        'author' => 'Editor', 'source' => 'Redaksi', 'title_id' => 'Berita uji',
+        'title_en' => 'Test news', 'content_id' => 'Isi berita', 'content_en' => 'Content',
+        'is_breaking_news' => '1', 'breaking_news_uat' => '1',
+    ])->assertSessionHasNoErrors()->assertSessionHas('status', fn ($message) => str_contains($message, 'UAT'));
+
+    $berita = Berita::query()->sole();
+    expect($berita->isBreakingNewsActive())->toBeTrue();
+    Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://mini-micro-uat.test/')
+        && ! str_contains($request->url(), 'logOnly')
+        && $request['title'] === 'Breaking News!'
+        && $request['description'] === 'Berita uji'
+        && $request['news_id'] === $berita->id);
+});
+
+test('regular admins cannot select the breaking news uat notification', function () {
+    config(['services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+    $category = BeritaCategory::query()->create(['name' => 'Market', 'slug' => 'market']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('berita.create', $category))
+        ->assertSuccessful()
+        ->assertDontSee('Kirim notifikasi breaking news ke UAT');
+
+    $this->post(route('berita.store', $category), [
+        'author' => 'Editor', 'source' => 'Redaksi', 'title_id' => 'Berita uji',
+        'title_en' => 'Test news', 'content_id' => 'Isi berita', 'content_en' => 'Content',
+        'is_breaking_news' => '1', 'breaking_news_uat' => '1',
+    ])->assertSessionHasErrors('breaking_news_uat');
+
+    expect(Berita::query()->count())->toBe(0);
+    Http::assertNothingSent();
+});
+
 test('a failed automatic notification does not undo banner creation', function () {
     Http::fake(['mini-micro.test/*' => Http::response(['headers' => ['statusCode' => 404, 'message' => 'Not Found']], 200)]);
     Storage::fake('public');

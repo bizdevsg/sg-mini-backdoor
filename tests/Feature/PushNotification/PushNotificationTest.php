@@ -19,6 +19,7 @@ const MINI_MICRO_TEST_URL = 'https://mini-micro.test/system/private/send-manual-
 beforeEach(function () {
     config([
         'services.mini_micro.base_url' => 'https://mini-micro.test',
+        'services.mini_micro.uat_base_url' => null,
         'services.mini_micro.api_key' => 'test-sai-key',
         'services.mini_micro.dry_run' => true,
         'services.mini_micro.broadcast_cooldown_minutes' => 5,
@@ -425,4 +426,80 @@ test('truncate keeps text within the limit and breaks on words', function () {
         ->and(PushNotificationService::truncate(str_repeat('kata ', 20), 40))
         ->toEndWith('…')
         ->and(mb_strlen(PushNotificationService::truncate(str_repeat('kata ', 20), 40)))->toBeLessThanOrEqual(40);
+});
+
+test('uat test sends a real notification without logOnly and skips the cooldown', function () {
+    config(['services.mini_micro.base_url' => 'https://mmapi.sgberjangka.id', 'services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+    Http::fake([
+        'https://mini-micro-uat.test/system/private/send-manual-notification*' => Http::response([
+            'headers' => ['statusCode' => 200, 'message' => 'OK'],
+            'data' => ['fcmTopic' => 'Announcement_UAT'],
+        ]),
+    ]);
+
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('push-notifications.test'), ['topic' => 'Announcement'])
+        ->assertRedirect(route('push-notifications.index'))
+        ->assertSessionHas('status', fn (string $message) => str_contains($message, 'Tes UAT berhasil'));
+
+    Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://mini-micro-uat.test/')
+        && ! str_contains($request->url(), 'logOnly')
+        && $request['title'] === '[TES UAT] Notifikasi uji');
+
+    $notification = PushNotification::query()->firstOrFail();
+
+    expect($notification->status)->toBe(PushNotificationStatus::Sent)
+        ->and($notification->dry_run)->toBeFalse()
+        ->and($notification->source_type)->toBe('tes')
+        ->and(app(PushNotificationService::class)->cooldownRemainingSeconds())->toBe(0);
+});
+
+test('uat test is refused when the target is not a uat server', function () {
+    config(['services.mini_micro.base_url' => 'https://mini-micro-uat.test', 'services.mini_micro.uat_base_url' => 'https://mmapi.sgberjangka.id']);
+
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('push-notifications.test'), ['topic' => 'Announcement'])
+        ->assertSessionHas('status_type', 'error');
+
+    Http::assertNothingSent();
+    expect(PushNotification::query()->count())->toBe(0);
+});
+
+test('breaking news test sends the selected news to uat without changing its status', function () {
+    config(['services.mini_micro.base_url' => 'https://mmapi.sgberjangka.id', 'services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+    Http::fake(['https://mini-micro-uat.test/*' => Http::response(['headers' => ['statusCode' => 200]])]);
+    $berita = pushBerita();
+
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('push-notifications.test'), ['berita_id' => $berita->id])
+        ->assertSessionHas('status', fn (string $message) => str_contains($message, 'Tes UAT berhasil'));
+
+    Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://mini-micro-uat.test/')
+        && ! str_contains($request->url(), 'logOnly')
+        && $request['topic'] === 'Announcement'
+        && $request['title'] === 'Breaking News!'
+        && $request['description'] === $berita->title_id
+        && $request['news_id'] === $berita->id
+        && $request['broadcast'] === true);
+
+    expect($berita->refresh()->is_breaking_news)->toBeFalse()
+        ->and(PushNotification::query()->sole()->source_type)->toBe(PushNotification::SOURCE_TEST);
+});
+
+test('regular admins cannot send a breaking news test', function () {
+    config(['services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+    $berita = pushBerita();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('push-notifications.test'), ['berita_id' => $berita->id])
+        ->assertForbidden();
+    Http::assertNothingSent();
+});
+
+test('regular admins cannot send a uat test', function () {
+    config(['services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('push-notifications.test'), ['topic' => 'Announcement'])
+        ->assertForbidden();
 });

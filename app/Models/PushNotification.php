@@ -32,6 +32,9 @@ class PushNotification extends Model
 
     public const SOURCE_BANNER = 'banner';
 
+    /** Notifikasi tes dari tombol "Tes UAT"; tidak dihitung dalam jeda broadcast. */
+    public const SOURCE_TEST = 'tes';
+
     protected $attributes = [
         'status' => 'queued',
         'dry_run' => true,
@@ -85,6 +88,7 @@ class PushNotification extends Model
         return match ($this->source_type) {
             self::SOURCE_BERITA => 'Berita #'.$this->source_id,
             self::SOURCE_BANNER => 'Banner #'.$this->source_id,
+            self::SOURCE_TEST => 'Tes UAT',
             default => 'Manual',
         };
     }

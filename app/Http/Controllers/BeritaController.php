@@ -52,7 +52,7 @@ class BeritaController extends Controller
 
     public function store(StoreBeritaRequest $request, BeritaCategory $beritaCategory): RedirectResponse
     {
-        $validated = $request->safe()->except('image');
+        $validated = $request->safe()->except(['image', 'breaking_news_uat']);
         $imagePath = null;
 
         if ($request->hasFile('image')) {
@@ -89,7 +89,7 @@ class BeritaController extends Controller
         $this->apiJsonCacheService->refreshBeritaCategories();
 
         // Breaking news baru selalu di-push ke pengguna, meski checkbox notifikasi tidak dicentang.
-        $result = $this->pushNotificationService->contentSaveMessage('Berita berhasil ditambahkan.', $request->user(), $berita, $berita->is_notification || $breakingNewsActivated);
+        $result = $this->pushNotificationService->contentSaveMessage('Berita berhasil ditambahkan.', $request->user(), $berita, $berita->is_notification || $breakingNewsActivated, $request->boolean('breaking_news_uat'));
 
         return redirect()
             ->route('berita.index', $beritaCategory)
@@ -124,7 +124,7 @@ class BeritaController extends Controller
         $this->ensureCategoryMatchesBerita($beritaCategory, $berita);
         $wasNotificationEnabled = $berita->is_notification;
         $wasBreakingNewsActive = $berita->isBreakingNewsActive();
-        $validated = $request->safe()->except('image');
+        $validated = $request->safe()->except(['image', 'breaking_news_uat']);
         $imagePath = $berita->image;
 
         if ($request->hasFile('image')) {
@@ -166,7 +166,7 @@ class BeritaController extends Controller
         $this->apiJsonCacheService->refreshBerita();
         $this->apiJsonCacheService->refreshBeritaCategories();
 
-        $result = $this->pushNotificationService->contentSaveMessage('Berita berhasil diperbarui.', $request->user(), $berita, (! $wasNotificationEnabled && $berita->is_notification) || $breakingNewsActivated);
+        $result = $this->pushNotificationService->contentSaveMessage('Berita berhasil diperbarui.', $request->user(), $berita, (! $wasNotificationEnabled && $berita->is_notification) || $breakingNewsActivated, $request->boolean('breaking_news_uat'));
 
         return redirect()
             ->route('berita.index', $beritaCategory)
