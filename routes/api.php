@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ClientAreaTiktokVideoApiController;
 use App\Http\Controllers\Api\CompanyProfileController;
 use App\Http\Controllers\Api\EbookApiController;
 use App\Http\Controllers\Api\EbookCategoryApiController;
+use App\Http\Controllers\Api\GlossaryApiController;
 use App\Http\Controllers\Api\InformasiApiController;
 use App\Http\Controllers\Api\LegalitasApiController;
 use App\Http\Controllers\Api\MassageApiController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\SignalApiController;
 use App\Http\Controllers\Api\SignalCategoryApiController;
 use App\Http\Controllers\Api\TermsAndConditionsApiController;
 use App\Http\Controllers\Api\TradingviewSymbolApiController;
+use App\Http\Controllers\Api\TutorialVideoApiController;
 use App\Http\Controllers\Api\WakilPialangApiController;
 use App\Http\Controllers\Api\WakilPialangCategoryApiController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +50,11 @@ Route::prefix('v1')->middleware(['api.activity.log', 'api.settings', 'api.key'])
 
     Route::prefix('video-youtube')->group(function () {
         Route::get('/', [ClientAreaTiktokVideoApiController::class, 'index'])->defaults('platform', 'youtube');
+    });
+
+    Route::prefix('video-tutorial')->group(function () {
+        Route::get('/', [TutorialVideoApiController::class, 'index']);
+        Route::get('/{slug}', [TutorialVideoApiController::class, 'show']);
     });
 
     Route::prefix('banner')->group(function () {
@@ -129,6 +136,11 @@ Route::prefix('v1')->middleware(['api.activity.log', 'api.settings', 'api.key'])
         Route::get('/categories/{slug}/detail', [WakilPialangCategoryApiController::class, 'detail']);
         Route::get('/', [WakilPialangApiController::class, 'index']);
         Route::get('/{slug}', [WakilPialangApiController::class, 'show']);
+    });
+
+    Route::prefix('glosarium')->group(function () {
+        Route::get('/', [GlossaryApiController::class, 'index']);
+        Route::get('/{slug}', [GlossaryApiController::class, 'show']);
     });
 
     Route::prefix('massages')->group(function () {

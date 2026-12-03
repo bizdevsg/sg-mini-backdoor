@@ -3,38 +3,59 @@
 use App\Models\TutorialVideo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
-test('superadmin can upload update and delete tutorial videos', function () {
-    Storage::fake('public');
+test('superadmin can add update and delete youtube tutorial videos', function () {
     $this->actingAs(User::factory()->superadmin()->create());
     $data = ['title_id' => 'Cara transaksi', 'title_en' => 'How to trade', 'desc_id' => 'Panduan transaksi', 'desc_en' => 'Trading guide'];
 
-    $this->post(route('video-tutorial.store'), [...$data, 'video_file' => UploadedFile::fake()->create('tutorial.mp4', 10, 'video/mp4')])
+    $this->post(route('video-tutorial.store'), [...$data, 'video_url' => 'https://www.youtube.com/watch?v=AbCdEfGhIjK'])
         ->assertRedirect(route('video-tutorial.index'))->assertSessionHasNoErrors();
     $video = TutorialVideo::query()->sole();
-    $oldPath = $video->file_path;
-    Storage::disk('public')->assertExists($oldPath);
+    expect($video->video_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK')->and($video->slug)->toBe('cara-transaksi');
 
-    $this->put(route('video-tutorial.update', $video), [...$data, 'video_file' => UploadedFile::fake()->create('baru.mp4', 10, 'video/mp4')])
+    $this->put(route('video-tutorial.update', $video), [...$data, 'video_url' => '<iframe src="https://www.youtube.com/embed/ZyXwVuTsRqP"></iframe>'])
         ->assertRedirect()->assertSessionHasNoErrors();
-    $newPath = $video->refresh()->file_path;
-    Storage::disk('public')->assertMissing($oldPath);
-    Storage::disk('public')->assertExists($newPath);
+    expect($video->refresh()->video_url)->toBe('https://www.youtube.com/embed/ZyXwVuTsRqP')->and($video->slug)->toBe('cara-transaksi');
 
+    $this->put(route('video-tutorial.update', $video), [...$data, 'video_url' => '']);
+    expect($video->refresh()->video_url)->toBe('https://www.youtube.com/embed/ZyXwVuTsRqP');
+
+    $this->get(route('video-tutorial.index'))->assertSee('youtube.com/embed/ZyXwVuTsRqP');
     $this->delete(route('video-tutorial.destroy', $video))->assertRedirect();
-    Storage::disk('public')->assertMissing($newPath);
     $this->assertDatabaseMissing('tutorial_videos', ['id' => $video->id]);
 });
 
-test('tutorial video requires a valid file and both languages', function () {
-    $this->actingAs(User::factory()->superadmin()->create())
-        ->post(route('video-tutorial.store'), ['video_file' => UploadedFile::fake()->create('file.txt', 1, 'text/plain')])
-        ->assertSessionHasErrors(['video_file', 'title_id', 'title_en', 'desc_id', 'desc_en']);
+test('tutorial video slug is unique for duplicate titles', function () {
+    $this->actingAs(User::factory()->superadmin()->create());
+    $data = ['title_id' => 'Cara transaksi', 'title_en' => 'How to trade', 'desc_id' => 'a', 'desc_en' => 'a', 'video_url' => 'https://youtu.be/AbCdEfGhIjK'];
+
+    $this->post(route('video-tutorial.store'), $data);
+    $this->post(route('video-tutorial.store'), $data);
+
+    expect(TutorialVideo::query()->orderBy('id')->pluck('slug')->all())->toBe(['cara-transaksi', 'cara-transaksi-2']);
 });
+
+test('legacy uploaded tutorial file is removed when replaced by a youtube link', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->superadmin()->create());
+    Storage::disk('public')->put('videos/tutorial/lama.mp4', 'x');
+    $video = TutorialVideo::query()->create(['slug' => 'a', 'title_id' => 'a', 'title_en' => 'a', 'desc_id' => 'a', 'desc_en' => 'a', 'file_path' => 'videos/tutorial/lama.mp4']);
+
+    $this->put(route('video-tutorial.update', $video), ['title_id' => 'a', 'title_en' => 'a', 'desc_id' => 'a', 'desc_en' => 'a', 'video_url' => 'https://youtu.be/AbCdEfGhIjK'])
+        ->assertSessionHasNoErrors();
+
+    expect($video->refresh()->file_path)->toBeNull();
+    Storage::disk('public')->assertMissing('videos/tutorial/lama.mp4');
+});
+
+test('tutorial video requires a youtube link and both languages', function (string $url) {
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('video-tutorial.store'), ['video_url' => $url])
+        ->assertSessionHasErrors(['video_url', 'title_id', 'title_en', 'desc_id', 'desc_en']);
+})->with(['kosong' => '', 'bukan youtube' => 'https://www.tiktok.com/@a/video/123', 'mp4' => 'https://cdn.example.com/a.mp4']);
 
 test('ordinary admins cannot access tutorial videos', function () {
     $this->actingAs(User::factory()->create())->get(route('video-tutorial.index'))->assertForbidden();

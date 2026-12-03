@@ -64,7 +64,7 @@
                                     </td>
                                     <td class="px-4 py-4 text-xs">
                                         <a href="{{ $video->previewUrl() }}" target="_blank" rel="noopener noreferrer" class="text-gold-soft underline">
-                                            {{ $video->file_path ? 'File upload' : 'URL luar' }}
+                                            {{ $video->file_path ? 'File upload (lama)' : 'YouTube' }}
                                         </a>
                                     </td>
                                     <td class="px-4 py-4">

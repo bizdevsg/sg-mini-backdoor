@@ -5,7 +5,6 @@ use App\Models\BrochureVideo;
 use App\Models\SystemActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
@@ -19,14 +18,9 @@ function videoPayload(array $overrides = []): array
     return array_merge([
         'title' => 'Tutorial Satu',
         'summary' => 'Cara membuka akun.',
-        'external_url' => 'https://cdn.example.com/tutorial-1.mp4',
+        'external_url' => 'https://www.youtube.com/embed/AbCdEfGhIjK',
         'is_active' => '1',
     ], $overrides);
-}
-
-function fakeMp4(int $kilobytes = 500): UploadedFile
-{
-    return UploadedFile::fake()->create('video.mp4', $kilobytes, 'video/mp4');
 }
 
 test('guests and non superadmins cannot read or change videos', function (?UserRole $role) {
@@ -71,7 +65,7 @@ test('superadmin can open every page and sees the menu', function () {
     $this->get(route('brochure-videos.edit', $video))->assertSuccessful()->assertSee('tutorial-9');
 });
 
-test('video can be created from a url', function () {
+test('video can be created from a youtube embed url', function () {
     $this->actingAs(User::factory()->superadmin()->create())
         ->post(route('brochure-videos.store'), videoPayload())
         ->assertRedirect(route('brochure-videos.index'));
@@ -79,49 +73,32 @@ test('video can be created from a url', function () {
     $video = BrochureVideo::query()->sole();
 
     expect($video->key)->toMatch('/\Atutorial-satu-[a-z0-9]{6}\z/')
-        ->and($video->external_url)->toBe('https://cdn.example.com/tutorial-1.mp4')
+        ->and($video->external_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK')
         ->and($video->file_path)->toBeNull()
         ->and($video->sort_order)->toBe(1);
 });
 
-test('video can be uploaded and new videos go to the end', function () {
+test('new videos go to the end', function () {
     BrochureVideo::factory()->create(['sort_order' => 4]);
 
     $this->actingAs(User::factory()->superadmin()->create())
-        ->post(route('brochure-videos.store'), videoPayload(['external_url' => '', 'video_file' => fakeMp4()]))
+        ->post(route('brochure-videos.store'), videoPayload())
         ->assertRedirect(route('brochure-videos.index'));
 
-    $video = BrochureVideo::query()->where('title', 'Tutorial Satu')->sole();
-
-    expect($video->file_path)->toStartWith('brochure-videos/')
-        ->and($video->external_url)->toBeNull()
-        ->and($video->sort_order)->toBe(5);
-
-    Storage::disk('public')->assertExists($video->file_path);
+    expect(BrochureVideo::query()->where('title', 'Tutorial Satu')->sole()->sort_order)->toBe(5);
 });
 
-test('webm can be uploaded and keeps its extension', function () {
+test('youtube watch links and iframe code are converted to embed urls', function (string $input) {
     $this->actingAs(User::factory()->superadmin()->create())
-        ->post(route('brochure-videos.store'), videoPayload([
-            'external_url' => '',
-            'video_file' => UploadedFile::fake()->create('video.webm', 500, 'video/webm'),
-        ]))
-        ->assertValid()
-        ->assertRedirect(route('brochure-videos.index'));
-
-    $video = BrochureVideo::query()->sole();
-
-    expect($video->file_path)->toEndWith('.webm')
-        ->and($this->getJson('/api/v1/brochure/videos')->json('data.0.src'))->toEndWith('.webm');
-
-    Storage::disk('public')->assertExists($video->file_path);
-});
-
-test('webm url is accepted', function () {
-    $this->actingAs(User::factory()->superadmin()->create())
-        ->post(route('brochure-videos.store'), videoPayload(['external_url' => 'https://cdn.example.com/a.WEBM?v=2']))
+        ->post(route('brochure-videos.store'), videoPayload(['external_url' => $input]))
         ->assertValid();
-});
+
+    expect(BrochureVideo::query()->sole()->external_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK');
+})->with([
+    'watch' => 'https://www.youtube.com/watch?v=AbCdEfGhIjK',
+    'youtu.be' => 'https://youtu.be/AbCdEfGhIjK',
+    'iframe' => '<iframe width="560" src="https://www.youtube.com/embed/AbCdEfGhIjK" allowfullscreen></iframe>',
+]);
 
 test('invalid input is rejected without storing anything', function (Closure $overrides, string $field) {
     $this->actingAs(User::factory()->superadmin()->create())
@@ -133,21 +110,10 @@ test('invalid input is rejected without storing anything', function (Closure $ov
 })->with([
     'judul kosong' => [fn () => ['title' => ''], 'title'],
     'deskripsi terlalu panjang' => [fn () => ['summary' => str_repeat('a', 1001)], 'summary'],
-    'tanpa sumber' => [fn () => ['external_url' => ''], 'video_file'],
-    'dua sumber' => [fn () => ['video_file' => fakeMp4()], 'external_url'],
-    'url http' => [fn () => ['external_url' => 'http://cdn.example.com/a.mp4'], 'external_url'],
-    'url youtube' => [fn () => ['external_url' => 'https://www.youtube.com/watch?v=abc'], 'external_url'],
-    'bukan mp4' => [fn () => ['external_url' => '', 'video_file' => UploadedFile::fake()->create('a.mov', 100, 'video/quicktime')], 'video_file'],
-    'isi palsu' => [fn () => ['external_url' => '', 'video_file' => UploadedFile::fake()->create('a.mp4', 100, 'application/x-php')], 'video_file'],
-    'ekstensi palsu' => [fn () => ['external_url' => '', 'video_file' => UploadedFile::fake()->create('a.php', 100, 'video/mp4')], 'video_file'],
-    'lebih dari 50 MB' => [fn () => ['external_url' => '', 'video_file' => fakeMp4(51201)], 'video_file'],
+    'tanpa link' => [fn () => ['external_url' => ''], 'external_url'],
+    'file mp4' => [fn () => ['external_url' => 'https://cdn.example.com/a.mp4'], 'external_url'],
+    'bukan youtube' => [fn () => ['external_url' => 'https://www.tiktok.com/@a/video/123'], 'external_url'],
 ]);
-
-test('file of exactly 50 MB is accepted', function () {
-    $this->actingAs(User::factory()->superadmin()->create())
-        ->post(route('brochure-videos.store'), videoPayload(['external_url' => '', 'video_file' => fakeMp4(51200)]))
-        ->assertValid();
-});
 
 test('video id is generated from the title and never changes', function () {
     $this->actingAs(User::factory()->superadmin()->create());
@@ -181,31 +147,23 @@ test('generated video id fits the column and works in event data', function (str
     'sangat panjang' => [str_repeat('panjang ', 18), '/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
 ]);
 
-test('editing keeps replaces or swaps the source and removes the old file', function () {
+test('editing keeps or replaces the youtube link and drops a legacy upload', function () {
     $this->actingAs(User::factory()->superadmin()->create());
-    $this->post(route('brochure-videos.store'), videoPayload(['external_url' => '', 'video_file' => fakeMp4()]));
-    $video = BrochureVideo::query()->sole();
-    $first = $video->file_path;
+    Storage::disk('public')->put('brochure-videos/lama.mp4', 'x');
+    $video = BrochureVideo::factory()->create(['external_url' => null, 'file_path' => 'brochure-videos/lama.mp4']);
 
-    // Keduanya kosong: file lama dipertahankan.
+    // Link kosong: video lama dipertahankan.
     $this->put(route('brochure-videos.update', $video), videoPayload(['external_url' => '']))->assertValid();
-    expect($video->fresh()->file_path)->toBe($first);
-    Storage::disk('public')->assertExists($first);
-
-    $this->put(route('brochure-videos.update', $video), videoPayload(['external_url' => '', 'video_file' => fakeMp4()]))->assertValid();
-    $second = $video->fresh()->file_path;
-    expect($second)->not->toBe($first);
-    Storage::disk('public')->assertMissing($first);
-    Storage::disk('public')->assertExists($second);
+    expect($video->fresh()->file_path)->toBe('brochure-videos/lama.mp4');
 
     $this->put(route('brochure-videos.update', $video), videoPayload())->assertValid();
     expect($video->fresh()->file_path)->toBeNull()
-        ->and($video->fresh()->external_url)->toBe('https://cdn.example.com/tutorial-1.mp4');
-    Storage::disk('public')->assertMissing($second);
+        ->and($video->fresh()->external_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK');
+    Storage::disk('public')->assertMissing('brochure-videos/lama.mp4');
 
-    // Video berbasis URL tidak boleh kehilangan sumbernya.
-    $this->put(route('brochure-videos.update', $video), videoPayload(['external_url' => '']))
-        ->assertInvalid(['video_file']);
+    // Video berbasis link tidak boleh kehilangan sumbernya, tapi boleh dikosongkan saat edit.
+    $this->put(route('brochure-videos.update', $video), videoPayload(['external_url' => '']))->assertValid();
+    expect($video->fresh()->external_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK');
 });
 
 test('videos can be reordered', function () {

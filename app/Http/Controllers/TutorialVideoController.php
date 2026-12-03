@@ -8,8 +8,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class TutorialVideoController extends Controller
 {
@@ -31,13 +29,9 @@ class TutorialVideoController extends Controller
 
     public function store(SaveTutorialVideoRequest $request): RedirectResponse
     {
-        $path = $this->storeFile($request);
-        try {
-            TutorialVideo::query()->create([...$request->safe()->except('video_file'), 'file_path' => $path]);
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($path);
-            throw $exception;
-        }
+        $data = $request->validated();
+
+        TutorialVideo::query()->create([...$data, 'slug' => TutorialVideo::generateSlug($data['title_id'])]);
 
         return redirect()->route('video-tutorial.index')->with('status', 'Video tutorial berhasil ditambahkan.');
     }
@@ -49,21 +43,19 @@ class TutorialVideoController extends Controller
 
     public function update(SaveTutorialVideoRequest $request, TutorialVideo $tutorialVideo): RedirectResponse
     {
-        $data = $request->safe()->except('video_file');
+        $data = $request->validated();
         $oldPath = $tutorialVideo->file_path;
-        $newPath = $request->hasFile('video_file') ? $this->storeFile($request) : null;
-        if ($newPath !== null) {
-            $data['file_path'] = $newPath;
+
+        if (empty($data['video_url'])) {
+            unset($data['video_url']);
+        } else {
+            $data['file_path'] = null;
         }
-        try {
-            $tutorialVideo->update($data);
-        } catch (Throwable $exception) {
-            if ($newPath !== null) {
-                Storage::disk('public')->delete($newPath);
-            }
-            throw $exception;
-        }
-        if ($newPath !== null) {
+
+        $tutorialVideo->update($data);
+
+        // File upload lama dihapus setelah diganti link YouTube.
+        if ($oldPath !== null && $tutorialVideo->file_path === null) {
             Storage::disk('public')->delete($oldPath);
         }
 
@@ -74,18 +66,11 @@ class TutorialVideoController extends Controller
     {
         $path = $tutorialVideo->file_path;
         $tutorialVideo->delete();
-        Storage::disk('public')->delete($path);
 
-        return redirect()->route('video-tutorial.index')->with('status', 'Video tutorial berhasil dihapus.');
-    }
-
-    private function storeFile(SaveTutorialVideoRequest $request): string
-    {
-        $path = $request->file('video_file')->store('videos/tutorial', 'public');
-        if ($path === false) {
-            throw ValidationException::withMessages(['video_file' => 'File video gagal disimpan.']);
+        if ($path !== null) {
+            Storage::disk('public')->delete($path);
         }
 
-        return $path;
+        return redirect()->route('video-tutorial.index')->with('status', 'Video tutorial berhasil dihapus.');
     }
 }

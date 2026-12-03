@@ -13,7 +13,7 @@
             </a>
         </div>
 
-        <form action="{{ route('brochure-videos.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+        <form action="{{ route('brochure-videos.store') }}" method="POST" class="space-y-6">
             @csrf
             @include('brochure-videos.partials.form', [
                 'confirmTitle' => 'Simpan video baru?',

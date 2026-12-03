@@ -18,10 +18,10 @@
                 <tbody class="divide-y divide-black/8">
                     @forelse ($videos as $video)
                         <tr><td class="px-6 py-4 text-ivory">{{ $video->title_id }}</td><td class="px-6 py-4 text-smoke">{{ $video->title_en }}</td>
-                            <td class="px-6 py-4"><a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($video->file_path) }}" target="_blank" rel="noopener noreferrer" class="text-gold-soft">Lihat Video</a></td>
+                            <td class="px-6 py-4"><a href="{{ $video->sourceUrl() }}" target="_blank" rel="noopener noreferrer" class="text-gold-soft">Lihat Video</a></td>
                             <td class="px-6 py-4"><div class="flex justify-end gap-3"><a href="{{ route('video-tutorial.edit', $video) }}" class="text-gold-soft">Edit</a>
                                 <form method="POST" action="{{ route('video-tutorial.destroy', $video) }}">@csrf @method('DELETE')
-                                    <button type="submit" data-confirm-submit data-confirm-intent="delete" data-confirm-title="Hapus video tutorial?" data-confirm-message="Video tutorial dan filenya akan dihapus." data-confirm-action-label="Ya, hapus" class="text-red-700">Hapus</button>
+                                    <button type="submit" data-confirm-submit data-confirm-intent="delete" data-confirm-title="Hapus video tutorial?" data-confirm-message="Video tutorial akan dihapus." data-confirm-action-label="Ya, hapus" class="text-red-700">Hapus</button>
                                 </form></div></td></tr>
                     @empty
                         <tr><td colspan="4" class="px-6 py-10 text-center text-smoke">Belum ada video tutorial.</td></tr>

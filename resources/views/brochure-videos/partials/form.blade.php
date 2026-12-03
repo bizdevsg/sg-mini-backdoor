@@ -42,36 +42,18 @@
             @enderror
         </div>
 
-        <div class="rounded-xl border border-black/6 bg-onyx/60 p-4 space-y-4">
-            <p class="text-xs leading-5 text-smoke">
-                Isi <strong>salah satu</strong>: upload file atau URL. Video sebaiknya vertikal 9:16.
-                @if ($video)
-                    Kosongkan keduanya kalau videonya tidak diganti.
-                @endif
+        <div class="rounded-xl border border-black/6 bg-onyx/60 p-4">
+            <label for="external_url" class="{{ $labelClass }}">Link YouTube @unless ($video?->file_path)<span class="text-gold-soft">*</span>@endunless</label>
+            <input id="external_url" name="external_url" type="text" maxlength="500"
+                value="{{ old('external_url', $video?->external_url) }}" placeholder="https://www.youtube.com/watch?v=... atau kode embed"
+                class="{{ $inputClass }} font-mono {{ $errors->has('external_url') ? 'border-red-400/60' : 'border-black/8' }}">
+            <p class="mt-1.5 text-[11px] text-smoke/70">
+                Tempel link YouTube atau kode embed (iframe). Video sebaiknya vertikal 9:16.
+                @if ($video) Kosongkan kalau videonya tidak diganti. @endif
             </p>
-
-            <div>
-                <label for="video_file" class="{{ $labelClass }}">Upload File MP4 atau WebM</label>
-                <input id="video_file" name="video_file" type="file" accept="video/mp4,video/webm,.mp4,.webm"
-                    data-max-bytes="{{ \App\Models\BrochureVideo::MAX_FILE_KILOBYTES * 1024 }}"
-                    class="{{ $inputClass }} border-black/8">
-                <p class="mt-1.5 text-[11px] text-smoke/70">Maksimal 50 MB.</p>
-                <p id="video-file-warning" class="mt-1.5 hidden text-xs font-medium text-red-700" aria-live="polite"></p>
-                @error('video_file')
-                    <p class="mt-1.5 text-xs font-medium text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="external_url" class="{{ $labelClass }}">atau URL Video</label>
-                <input id="external_url" name="external_url" type="url" maxlength="500"
-                    value="{{ old('external_url', $video?->external_url) }}" placeholder="https://domain.com/video.mp4"
-                    class="{{ $inputClass }} font-mono {{ $errors->has('external_url') ? 'border-red-400/60' : 'border-black/8' }}">
-                <p class="mt-1.5 text-[11px] text-smoke/70">Harus https dan mengarah langsung ke file .mp4 atau .webm.</p>
-                @error('external_url')
-                    <p class="mt-1.5 text-xs font-medium text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
+            @error('external_url')
+                <p class="mt-1.5 text-xs font-medium text-red-700">{{ $message }}</p>
+            @enderror
         </div>
 
         <div class="flex items-start gap-3 rounded-xl border border-black/6 bg-onyx/60 p-4">
@@ -88,12 +70,15 @@
 
     <div class="rounded-2xl border border-black/8 bg-black/3 p-5 self-start">
         <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Pratinjau</p>
-        <video id="video-preview" controls playsinline preload="metadata"
-            @if ($video) src="{{ $video->previewUrl() }}" @endif
-            class="mt-3 aspect-[9/16] w-full rounded-xl bg-black {{ $video ? '' : 'hidden' }}"></video>
-        @unless ($video)
-            <p id="video-preview-empty" class="mt-3 text-xs leading-5 text-smoke/60">Pilih file untuk melihat pratinjau.</p>
-        @endunless
+        @if ($video?->external_url)
+            <iframe id="video-preview" src="{{ $video->external_url }}" title="Pratinjau video" loading="lazy" allowfullscreen
+                class="mt-3 aspect-[9/16] w-full rounded-xl bg-black"></iframe>
+        @elseif ($video)
+            <video id="video-preview" controls playsinline preload="metadata" src="{{ $video->previewUrl() }}"
+                class="mt-3 aspect-[9/16] w-full rounded-xl bg-black"></video>
+        @else
+            <p class="mt-3 text-xs leading-5 text-smoke/60">Pratinjau tampil setelah video disimpan.</p>
+        @endif
     </div>
 </div>
 
@@ -109,45 +94,3 @@
         {{ $submitLabel }}
     </button>
 </div>
-
-@push('scripts')
-    <script>
-        (() => {
-            const input = document.getElementById('video_file');
-            const preview = document.getElementById('video-preview');
-            const warning = document.getElementById('video-file-warning');
-            if (!input || !preview || !warning) return;
-
-            let objectUrl = null;
-            let sizeNote = '';
-
-            const showWarning = (messages) => {
-                const text = messages.filter(Boolean).join(' ');
-                warning.textContent = text;
-                warning.classList.toggle('hidden', text === '');
-            };
-
-            input.addEventListener('change', () => {
-                const file = input.files?.[0];
-                if (objectUrl) URL.revokeObjectURL(objectUrl);
-                showWarning([]);
-                if (!file) return;
-
-                sizeNote = file.size > Number(input.dataset.maxBytes) ? 'Ukuran file lebih dari 50 MB dan akan ditolak.' : '';
-                showWarning([sizeNote]);
-
-                objectUrl = URL.createObjectURL(file);
-                preview.src = objectUrl;
-                preview.classList.remove('hidden');
-                document.getElementById('video-preview-empty')?.classList.add('hidden');
-            });
-
-            // Hanya peringatan: rasio tidak diperiksa di server.
-            preview.addEventListener('loadedmetadata', () => {
-                if (!objectUrl || !preview.videoHeight) return;
-                const offRatio = Math.abs(preview.videoWidth / preview.videoHeight - 9 / 16) > 0.02;
-                showWarning([sizeNote, offRatio ? `Ukuran video ${preview.videoWidth}x${preview.videoHeight}, bukan 9:16.` : '']);
-            });
-        })();
-    </script>
-@endpush

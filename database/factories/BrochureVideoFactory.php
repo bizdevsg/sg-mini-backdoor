@@ -24,7 +24,7 @@ class BrochureVideoFactory extends Factory
             'title' => fake()->sentence(3),
             'summary' => fake()->sentence(),
             'file_path' => null,
-            'external_url' => "https://cdn.example.com/video-{$number}.mp4",
+            'external_url' => 'https://www.youtube.com/embed/'.\Illuminate\Support\Str::random(11),
             'sort_order' => $number,
             'is_active' => true,
         ];
