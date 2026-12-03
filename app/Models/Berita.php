@@ -7,15 +7,15 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 use DOMXPath;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'berita_category_id',
@@ -57,7 +57,10 @@ class Berita extends Model
         ];
     }
 
-    public const BREAKING_NEWS_TTL_MINUTES = 60;
+    public static function breakingNewsTtlMinutes(): int
+    {
+        return max(1, (int) config('services.breaking_news.ttl_minutes', 60));
+    }
 
     /**
      * Breaking news dianggap aktif selama flag menyala dan belum lewat masa berlakunya.
@@ -83,7 +86,7 @@ class Berita extends Model
 
             $this->forceFill([
                 'is_breaking_news' => true,
-                'breaking_news_expires_at' => now()->addMinutes(static::BREAKING_NEWS_TTL_MINUTES),
+                'breaking_news_expires_at' => now()->addMinutes(static::breakingNewsTtlMinutes()),
             ])->save();
         });
     }
@@ -116,7 +119,7 @@ class Berita extends Model
             ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->getKey()))
             ->where('slug', $slug)
             ->exists()) {
-            $slug = $baseSlug . '-' . $counter;
+            $slug = $baseSlug.'-'.$counter;
             $counter++;
         }
 
@@ -204,7 +207,7 @@ class Berita extends Model
 
     public static function hasDatabaseColumn(string $column): bool
     {
-        $key = static::class . ':' . $column;
+        $key = static::class.':'.$column;
 
         return static::$columnExists[$key] ??= Schema::hasColumn((new static)->getTable(), $column);
     }
@@ -286,7 +289,7 @@ class Berita extends Model
                     return $image;
                 }
 
-                return asset('storage/' . ltrim((string) ImagePath::normalize($image), '/'));
+                return asset('storage/'.ltrim((string) ImagePath::normalize($image), '/'));
             },
         );
     }
@@ -317,7 +320,7 @@ class Berita extends Model
 
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->loadHTML(
-            '<?xml encoding="utf-8" ?><div id="content-root">' . $html . '</div>',
+            '<?xml encoding="utf-8" ?><div id="content-root">'.$html.'</div>',
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
         );
 
@@ -359,6 +362,7 @@ class Berita extends Model
 
             if ($classes === []) {
                 $element->removeAttribute('class');
+
                 continue;
             }
 

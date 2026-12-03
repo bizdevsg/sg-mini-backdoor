@@ -100,6 +100,29 @@ test('video can be uploaded and new videos go to the end', function () {
     Storage::disk('public')->assertExists($video->file_path);
 });
 
+test('webm can be uploaded and keeps its extension', function () {
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('brochure-videos.store'), videoPayload([
+            'external_url' => '',
+            'video_file' => UploadedFile::fake()->create('video.webm', 500, 'video/webm'),
+        ]))
+        ->assertValid()
+        ->assertRedirect(route('brochure-videos.index'));
+
+    $video = BrochureVideo::query()->sole();
+
+    expect($video->file_path)->toEndWith('.webm')
+        ->and($this->getJson('/api/v1/brochure/videos')->json('data.0.src'))->toEndWith('.webm');
+
+    Storage::disk('public')->assertExists($video->file_path);
+});
+
+test('webm url is accepted', function () {
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('brochure-videos.store'), videoPayload(['external_url' => 'https://cdn.example.com/a.WEBM?v=2']))
+        ->assertValid();
+});
+
 test('invalid input is rejected without storing anything', function (Closure $overrides, string $field) {
     $this->actingAs(User::factory()->superadmin()->create())
         ->post(route('brochure-videos.store'), videoPayload($overrides()))

@@ -51,6 +51,7 @@ class PushNotificationController extends Controller
             'targetHost' => MiniMicroNotificationClient::baseUrlHost(),
             'canTestUat' => MiniMicroNotificationClient::targetsUat(),
             'uatTargetHost' => MiniMicroNotificationClient::uatBaseUrlHost(),
+            'uatDryRun' => MiniMicroNotificationClient::isDryRun(true),
             'topics' => PushNotificationTopic::cases(),
         ]);
     }
@@ -120,10 +121,12 @@ class PushNotificationController extends Controller
 
         return redirect()
             ->route('push-notifications.index')
-            ->with('status', $notification->status === PushNotificationStatus::Sent
-                ? 'Tes UAT berhasil dikirim ke '.MiniMicroNotificationClient::uatBaseUrlHost().' (topic '.$topic->value.'). Cek HP penguji.'
-                : 'Tes UAT gagal: '.($notification->error_message ?: 'Periksa riwayat notifikasi.'))
-            ->with('status_type', $notification->status === PushNotificationStatus::Sent ? null : 'error');
+            ->with('status', match ($notification->status) {
+                PushNotificationStatus::Sent => 'Tes UAT berhasil dikirim ke '.MiniMicroNotificationClient::uatBaseUrlHost().' (topic '.$topic->value.'). Cek HP penguji.',
+                PushNotificationStatus::DryRun => 'Dry run UAT berhasil: server menerima payload, notifikasi tidak dikirim ke perangkat.',
+                default => 'Tes UAT gagal: '.($notification->error_message ?: 'Periksa riwayat notifikasi.'),
+            })
+            ->with('status_type', $notification->status === PushNotificationStatus::Failed ? 'error' : null);
     }
 
     public function retry(PushNotification $pushNotification): RedirectResponse

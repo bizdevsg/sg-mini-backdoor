@@ -138,3 +138,20 @@ test('admin users cannot access client area setting page', function () {
         ->get(route('client-area.show'))
         ->assertForbidden();
 });
+
+test('superadmin manages independent notification dry run settings', function () {
+    $user = User::factory()->superadmin()->create();
+    $this->actingAs($user)->get(route('client-area.show'))
+        ->assertSee('Dry Run Production')->assertSee('Dry Run UAT');
+
+    $this->put(route('client-area.update'), ['target' => 'notification_dry_run_prod', 'enabled' => false])->assertRedirect();
+    $this->put(route('client-area.update'), ['target' => 'notification_dry_run_uat', 'enabled' => true])->assertRedirect();
+
+    $settings = app(\App\Support\ClientAreaSettingStore::class)->get();
+    expect($settings['notification_dry_run_prod'])->toBeFalse()
+        ->and($settings['notification_dry_run_uat'])->toBeTrue();
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('client-area.update'), ['target' => 'notification_dry_run_prod', 'enabled' => false])
+        ->assertForbidden();
+});

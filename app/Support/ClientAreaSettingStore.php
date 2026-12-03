@@ -22,6 +22,7 @@ class ClientAreaSettingStore
      */
     public function get(): array
     {
+        $supportsNotificationDryRun = $this->supportsNotificationDryRun();
         $supportsLegacyTawkSetting = Schema::hasTable('client_area_settings')
             && Schema::hasColumn('client_area_settings', 'tawk_to_enabled');
         $supportsSplitTawkSettings = Schema::hasTable('client_area_settings')
@@ -41,6 +42,8 @@ class ClientAreaSettingStore
             'trade_pilot_enabled' => false,
             'trade_pilot_dev' => false,
             'trade_pilot_prod' => false,
+            'notification_dry_run_prod' => (bool) config('services.mini_micro.dry_run', true),
+            'notification_dry_run_uat' => false,
             'api_enabled' => true,
             'api_key_rotation_notice' => null,
             'allowed_origin_frontend' => null,
@@ -64,6 +67,7 @@ class ClientAreaSettingStore
                 ...($supportsSplitTawkSettings ? ['tawk_to_dev', 'tawk_to_prod'] : []),
                 ...($supportsLegacyTradePilotSetting ? ['trade_pilot_enabled'] : []),
                 ...($supportsSplitTradePilotSettings ? ['trade_pilot_dev', 'trade_pilot_prod'] : []),
+                ...($supportsNotificationDryRun ? ['notification_dry_run_prod', 'notification_dry_run_uat'] : []),
                 'api_enabled',
                 'api_key_rotation_notice',
                 'allowed_origin_frontend',
@@ -73,6 +77,12 @@ class ClientAreaSettingStore
             $legacyTradePilotEnabled = (bool) $settings->trade_pilot_enabled;
             $storedSettings['trade_pilot_dev'] = $legacyTradePilotEnabled;
             $storedSettings['trade_pilot_prod'] = $legacyTradePilotEnabled;
+        }
+
+        foreach (['notification_dry_run_prod', 'notification_dry_run_uat'] as $key) {
+            if (($storedSettings[$key] ?? null) === null) {
+                unset($storedSettings[$key]);
+            }
         }
 
         return $this->normalize([
@@ -135,6 +145,11 @@ class ClientAreaSettingStore
             $fillable['trade_pilot_prod'] = $settings['trade_pilot_prod'];
         }
 
+        if ($this->supportsNotificationDryRun()) {
+            $fillable['notification_dry_run_prod'] = $settings['notification_dry_run_prod'];
+            $fillable['notification_dry_run_uat'] = $settings['notification_dry_run_uat'];
+        }
+
         $record->fill($fillable);
         $record->save();
     }
@@ -147,6 +162,8 @@ class ClientAreaSettingStore
             'tawk_to_prod' => 'tawk_to_prod',
             'trade_pilot_dev' => 'trade_pilot_dev',
             'trade_pilot_prod' => 'trade_pilot_prod',
+            'notification_dry_run_prod' => 'notification_dry_run_prod',
+            'notification_dry_run_uat' => 'notification_dry_run_uat',
             default => 'client_area_dev',
         };
 
@@ -191,6 +208,8 @@ class ClientAreaSettingStore
             'trade_pilot_prod' => array_key_exists('trade_pilot_prod', $settings) && $settings['trade_pilot_prod'] !== null
                 ? (bool) $settings['trade_pilot_prod']
                 : $legacyTradePilotEnabled,
+            'notification_dry_run_prod' => (bool) ($settings['notification_dry_run_prod'] ?? config('services.mini_micro.dry_run', true)),
+            'notification_dry_run_uat' => (bool) ($settings['notification_dry_run_uat'] ?? false),
             'api_enabled' => (bool) ($settings['api_enabled'] ?? true),
             'api_key_rotation_notice' => $apiKeyRotationNotice,
             'allowed_origin_frontend' => $allowedOriginFrontend,
@@ -206,5 +225,12 @@ class ClientAreaSettingStore
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    public function supportsNotificationDryRun(): bool
+    {
+        return Schema::hasTable('client_area_settings')
+            && Schema::hasColumn('client_area_settings', 'notification_dry_run_prod')
+            && Schema::hasColumn('client_area_settings', 'notification_dry_run_uat');
     }
 }

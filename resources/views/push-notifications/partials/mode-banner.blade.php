@@ -7,7 +7,7 @@
                 Request dikirim ke <span class="font-mono text-champagne/80">{{ $targetHost }}</span> dengan
                 <span class="font-mono text-champagne/80">?logOnly=true</span>: API key dan payload diperiksa server,
                 tetapi notifikasi <span class="font-semibold text-ivory">tidak</span> sampai ke HP pengguna.
-                Ubah <span class="font-mono text-champagne/80">MINI_MICRO_DRY_RUN=false</span> di .env untuk broadcast sungguhan.
+                Pengaturan mode dapat diubah di System Settings.
             </p>
         </div>
     </div>

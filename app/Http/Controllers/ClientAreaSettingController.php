@@ -23,6 +23,7 @@ class ClientAreaSettingController extends Controller
             'settings' => $this->clientAreaSettingStore->get(),
             'apiBaseUrl' => url('/api/v1/client-area'),
             'apiKeyHeader' => (string) config('api-auth.header', 'X-API-Key'),
+            'supportsNotificationDryRun' => $this->clientAreaSettingStore->supportsNotificationDryRun(),
         ]);
     }
 
@@ -30,6 +31,9 @@ class ClientAreaSettingController extends Controller
     {
         $validated = $request->validated();
         $target = (string) $validated['target'];
+        if (str_starts_with($target, 'notification_dry_run_') && ! $this->clientAreaSettingStore->supportsNotificationDryRun()) {
+            return redirect()->route('client-area.show')->with('status', 'Pengaturan dry run belum tersedia. Jalankan migration terlebih dahulu.')->with('status_type', 'error');
+        }
         $enabled = (bool) $validated['enabled'];
         $beforeSettings = $this->clientAreaSettingStore->get();
         $settingMeta = $this->settingMeta($target);
@@ -100,6 +104,8 @@ class ClientAreaSettingController extends Controller
     private function settingMeta(string $target): array
     {
         return match ($target) {
+            'notification_dry_run_prod' => ['field' => 'notification_dry_run_prod', 'label' => 'Dry Run Notifikasi Production', 'event' => 'notification_dry_run_toggle'],
+            'notification_dry_run_uat' => ['field' => 'notification_dry_run_uat', 'label' => 'Dry Run Notifikasi UAT', 'event' => 'notification_dry_run_toggle'],
             'prod' => [
                 'field' => 'client_area_prod',
                 'label' => 'Client Area Production',

@@ -9,6 +9,8 @@
 - Memperbaiki pesan respons 404 pengiriman notifikasi Mini Micro agar tidak langsung menyimpulkan device token hilang dan mengarahkan admin memeriksa alamat serta endpoint UAT, sambil mempertahankan pesan dari server.
 
 ### Changed
+- Menggabungkan menu Video dan Video Tutorial ke dalam dropdown Video di bagian Konten agar navigasi lebih ringkas.
+- Memindahkan menu Video dari bagian Sistem ke Konten agar pengelolaan video berada bersama menu konten lainnya.
 - Mengaktifkan penanda breaking news secara otomatis saat superadmin memilih notifikasi UAT agar tidak perlu mencentang dua pilihan secara manual.
 - Memastikan opsi tes notifikasi breaking news UAT hanya tampil dan dapat dipakai superadmin, termasuk saat request dikirim langsung.
 - Memisahkan URL tes notifikasi Mini Micro UAT dari URL broadcast agar superadmin dapat menguji UAT saat broadcast menggunakan server utama; kirim ulang tes tetap menuju UAT.
@@ -25,6 +27,10 @@
 - Mengabaikan folder koleksi Bruno dan Postman yang belum dilacak Git agar koleksi lokal tidak ikut ditambahkan ke repository.
 
 ### Added
+- Menambahkan menu Video Tutorial untuk superadmin dengan upload MP4, judul dan deskripsi bahasa Indonesia dan Inggris, serta pengelolaan video.
+- Menyiapkan migration lanjutan untuk mengubah title_id Glosarium lama menjadi title dan menghapus kolom title_en, agar database lama mengikuti form baru.
+- Menambahkan menu Glosarium dengan satu judul, deskripsi bahasa Indonesia dan Inggris, serta slug otomatis dari judul.
+- Menambahkan pengaturan dry run notifikasi terpisah untuk Production dan UAT di System Settings, termasuk pengiriman ulang, status tes, dan pencatatan perubahan oleh superadmin.
 - Menambahkan pilihan superadmin untuk mengirim notifikasi breaking news sungguhan ke UAT saat berita diaktifkan, sementara status breaking news tetap memakai API berita bersama.
 - Menambahkan tombol tes breaking news pada detail berita untuk mengirim payload dan news_id ke UAT tanpa mengubah status berita atau target broadcast production.
 - Menambahkan upload MP4 opsional hingga 100 MB pada Video TikTok dan `file_url` di API, termasuk penggantian file, dukungan Undo, serta pembaruan cache untuk data lama.

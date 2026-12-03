@@ -25,6 +25,8 @@ class UpdateClientAreaSettingRequest extends FormRequest
                 'tawk_to_prod',
                 'trade_pilot_dev',
                 'trade_pilot_prod',
+                'notification_dry_run_prod',
+                'notification_dry_run_uat',
             ])],
             'enabled' => ['required', 'boolean'],
         ];

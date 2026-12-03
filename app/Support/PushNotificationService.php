@@ -110,7 +110,7 @@ class PushNotificationService
     }
 
     /**
-     * Kirim notifikasi tes sungguhan (bukan dry run) ke server UAT.
+     * Kirim notifikasi tes ke server UAT sesuai mode UAT.
      *
      * @throws \RuntimeException jika target bukan server UAT.
      */
@@ -144,7 +144,7 @@ class PushNotificationService
             'source_type' => PushNotification::SOURCE_TEST,
             'source_id' => $berita?->id,
             'payload' => $payload,
-            'dry_run' => false,
+            'dry_run' => MiniMicroNotificationClient::isDryRun(true),
             'status' => PushNotificationStatus::Queued,
         ]);
 
@@ -196,7 +196,7 @@ class PushNotificationService
     {
         $notification->forceFill([
             'status' => PushNotificationStatus::Queued,
-            'dry_run' => MiniMicroNotificationClient::isDryRun(),
+            'dry_run' => MiniMicroNotificationClient::isDryRun($notification->source_type === PushNotification::SOURCE_TEST),
             'error_message' => null,
         ])->save();
 

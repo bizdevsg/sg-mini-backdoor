@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EbookCategoryController;
 use App\Http\Controllers\EbookController;
 use App\Http\Controllers\InformasiController;
+use App\Http\Controllers\GlossaryController;
 use App\Http\Controllers\LegalitasController;
 use App\Http\Controllers\PenghargaanController;
 use App\Http\Controllers\PrivacyPolicyController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\SystemLogController;
 use App\Http\Controllers\TermsAndConditionsController;
 use App\Http\Controllers\TinyMceImageController;
 use App\Http\Controllers\TradingviewSymbolController;
+use App\Http\Controllers\TutorialVideoController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\WakilPialangCategoryController;
 use App\Http\Controllers\WakilPialangController;
@@ -37,6 +39,8 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.capture'])->group(function () {
+    Route::resource('video-tutorial', TutorialVideoController::class)->parameters(['video-tutorial' => 'tutorialVideo'])->except('show')->middleware('can:manage-user-management');
+    Route::resource('glosarium', GlossaryController::class)->parameters(['glosarium' => 'glossary'])->except('show');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/crud-undo', CrudUndoController::class)->name('crud-undo.perform');
     Route::prefix('banner')

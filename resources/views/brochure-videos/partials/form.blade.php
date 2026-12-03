@@ -51,8 +51,8 @@
             </p>
 
             <div>
-                <label for="video_file" class="{{ $labelClass }}">Upload File MP4</label>
-                <input id="video_file" name="video_file" type="file" accept="video/mp4,.mp4"
+                <label for="video_file" class="{{ $labelClass }}">Upload File MP4 atau WebM</label>
+                <input id="video_file" name="video_file" type="file" accept="video/mp4,video/webm,.mp4,.webm"
                     data-max-bytes="{{ \App\Models\BrochureVideo::MAX_FILE_KILOBYTES * 1024 }}"
                     class="{{ $inputClass }} border-black/8">
                 <p class="mt-1.5 text-[11px] text-smoke/70">Maksimal 50 MB.</p>
@@ -67,7 +67,7 @@
                 <input id="external_url" name="external_url" type="url" maxlength="500"
                     value="{{ old('external_url', $video?->external_url) }}" placeholder="https://domain.com/video.mp4"
                     class="{{ $inputClass }} font-mono {{ $errors->has('external_url') ? 'border-red-400/60' : 'border-black/8' }}">
-                <p class="mt-1.5 text-[11px] text-smoke/70">Harus https dan mengarah langsung ke file .mp4.</p>
+                <p class="mt-1.5 text-[11px] text-smoke/70">Harus https dan mengarah langsung ke file .mp4 atau .webm.</p>
                 @error('external_url')
                     <p class="mt-1.5 text-xs font-medium text-red-700">{{ $message }}</p>
                 @enderror

@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
     'trade_pilot_enabled',
     'trade_pilot_dev',
     'trade_pilot_prod',
+    'notification_dry_run_prod',
+    'notification_dry_run_uat',
     'api_enabled',
     'api_key_rotation_notice',
     'allowed_origin_frontend',
@@ -34,6 +36,8 @@ class ClientAreaSetting extends Model
             'trade_pilot_enabled' => 'boolean',
             'trade_pilot_dev' => 'boolean',
             'trade_pilot_prod' => 'boolean',
+            'notification_dry_run_prod' => 'boolean',
+            'notification_dry_run_uat' => 'boolean',
             'api_enabled' => 'boolean',
         ];
     }

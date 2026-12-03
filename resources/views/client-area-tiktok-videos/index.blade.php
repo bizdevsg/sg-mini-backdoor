@@ -80,7 +80,8 @@
                                             {{ $video->video_url }}
                                         </a>
                                     </td>
-                                    <td class="px-6 py-4 text-xs font-medium uppercase tracking-wider text-smoke">{{ $video->platform === 'tiktok' ? 'TikTok' : 'YouTube' }}</td>
+                                    <td class="px-6 py-4 text-xs font-medium uppercase tracking-wider text-smoke">
+                                        {{ $video->platform === 'tiktok' ? 'TikTok' : 'YouTube' }}</td>
                                     <td class="px-6 py-4 font-mono text-xs text-smoke">{{ $video->video_id }}</td>
                                     <td class="px-6 py-4">
                                         @if ($video->is_active)

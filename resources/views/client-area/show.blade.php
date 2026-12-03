@@ -83,6 +83,18 @@
             ],
         ];
 
+        if ($supportsNotificationDryRun) {
+            $sections[] = [
+                'key' => 'notification-dry-run',
+                'title' => 'Dry Run Notifikasi Mini Micro',
+                'description' => 'Atur mode pengujian secara terpisah. Aktif: request hanya dicatat; nonaktif: notifikasi dikirim ke pengguna pada environment tersebut.',
+                'items' => [
+                    ['key' => 'notification_dry_run_prod', 'label' => 'Dry Run Production', 'status_label' => 'Dry Run', 'description' => 'Mengatur broadcast melalui URL utama Mini Micro.', 'enabled' => $settings['notification_dry_run_prod'], 'icon' => 'fa-globe'],
+                    ['key' => 'notification_dry_run_uat', 'label' => 'Dry Run UAT', 'status_label' => 'Dry Run', 'description' => 'Mengatur semua tes notifikasi melalui URL UAT.', 'enabled' => $settings['notification_dry_run_uat'], 'icon' => 'fa-flask'],
+                ],
+            ];
+        }
+
         $activeCount = collect($sections)
             ->flatMap(fn (array $section) => $section['items'])
             ->where('enabled', true)
@@ -113,6 +125,9 @@
             <p class="mt-1 text-sm text-smoke/70">
                 Atur visibilitas Client Area, integrasi Tawk.to, Trade Pilot, dan pengamanan API publik.
             </p>
+            @if (! $supportsNotificationDryRun)
+                <p class="mt-2 text-sm text-red-700">Pengaturan dry run notifikasi belum tersedia. Jalankan migration terlebih dahulu.</p>
+            @endif
         </div>
 
         <div class="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">

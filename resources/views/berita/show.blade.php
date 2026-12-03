@@ -92,7 +92,7 @@
                                 <input type="hidden" name="berita_id" value="{{ $berita->id }}">
                                 <button type="submit" data-confirm-submit data-confirm-intent="save"
                                     data-confirm-title="Kirim tes breaking news ke UAT?"
-                                    data-confirm-message="Notifikasi sungguhan untuk berita ini akan dikirim ke semua pengguna UAT melalui {{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}. Status breaking news tidak diubah. Pastikan berita tersedia di aplikasi UAT."
+                                    data-confirm-message="{{ \App\Support\MiniMicroNotificationClient::isDryRun(true) ? 'Dry run UAT tidak mengirim notifikasi ke perangkat.' : 'Notifikasi sungguhan akan dikirim ke semua pengguna UAT.' }} Target: {{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}. Status breaking news tidak diubah. Pastikan berita tersedia di aplikasi UAT."
                                     data-confirm-action-label="Ya, kirim ke UAT"
                                     class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-500/15">
                                     <i class="fa-solid fa-flask text-xs"></i> Tes Breaking News ke UAT

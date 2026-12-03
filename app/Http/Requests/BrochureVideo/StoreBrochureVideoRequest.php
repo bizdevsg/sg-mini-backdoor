@@ -24,7 +24,7 @@ class StoreBrochureVideoRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150'],
             'summary' => ['required', 'string', 'max:1000'],
-            'video_file' => ['nullable', 'file', 'mimetypes:video/mp4', 'extensions:mp4', 'max:'.BrochureVideo::MAX_FILE_KILOBYTES],
+            'video_file' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm', 'extensions:mp4,webm', 'max:'.BrochureVideo::MAX_FILE_KILOBYTES],
             'external_url' => [
                 'nullable',
                 'string',
@@ -32,8 +32,10 @@ class StoreBrochureVideoRequest extends FormRequest
                 'url:https',
                 // Brosur memutar src di tag <video>, jadi harus file video langsung.
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! str_ends_with(strtolower((string) parse_url((string) $value, PHP_URL_PATH)), '.mp4')) {
-                        $fail('URL harus mengarah langsung ke file .mp4. Link YouTube atau TikTok tidak bisa dipakai.');
+                    $path = strtolower((string) parse_url((string) $value, PHP_URL_PATH));
+
+                    if (! str_ends_with($path, '.mp4') && ! str_ends_with($path, '.webm')) {
+                        $fail('URL harus mengarah langsung ke file .mp4 atau .webm. Link YouTube atau TikTok tidak bisa dipakai.');
                     }
                 },
             ],
@@ -59,7 +61,7 @@ class StoreBrochureVideoRequest extends FormRequest
                 $keepsExistingFile = $this->route('brochureVideo')?->file_path !== null;
 
                 if (! $hasFile && ! $hasUrl && ! $keepsExistingFile) {
-                    $validator->errors()->add('video_file', 'Upload file MP4 atau isi URL video.');
+                    $validator->errors()->add('video_file', 'Upload file video atau isi URL video.');
                 }
             },
         ];
@@ -78,8 +80,8 @@ class StoreBrochureVideoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'video_file.mimetypes' => 'File harus video MP4.',
-            'video_file.extensions' => 'File harus berekstensi .mp4.',
+            'video_file.mimetypes' => 'File harus video MP4 atau WebM.',
+            'video_file.extensions' => 'File harus berekstensi .mp4 atau .webm.',
             'video_file.max' => 'Ukuran video maksimal 50 MB.',
             'video_file.uploaded' => 'Video gagal diunggah. Pastikan ukurannya tidak lebih dari 50 MB.',
             'external_url.url' => 'URL video harus diawali https://.',

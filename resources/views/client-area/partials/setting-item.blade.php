@@ -25,6 +25,12 @@
         <input type="hidden" name="enabled" value="{{ $item['enabled'] ? '0' : '1' }}">
 
         <button type="submit" data-enabled="{{ $item['enabled'] ? '1' : '0' }}"
+            @if (str_starts_with($item['key'], 'notification_dry_run_') && $item['enabled'])
+                data-confirm-submit data-confirm-intent="save"
+                data-confirm-title="Nonaktifkan dry run?"
+                data-confirm-message="Notifikasi berikutnya untuk {{ $item['label'] }} akan dikirim sungguhan kepada pengguna pada server tujuan."
+                data-confirm-action-label="Ya, nonaktifkan dry run"
+            @endif
             aria-pressed="{{ $item['enabled'] ? 'true' : 'false' }}"
             class="js-switch-track relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 {{ $item['enabled'] ? 'bg-emerald-500' : 'bg-zinc-700' }}">
             <span class="sr-only">Toggle {{ $item['label'] }}</span>

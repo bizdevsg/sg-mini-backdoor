@@ -465,6 +465,24 @@ test('uat test is refused when the target is not a uat server', function () {
     expect(PushNotification::query()->count())->toBe(0);
 });
 
+test('uat dry run sends logOnly independently from production mode', function () {
+    config(['services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
+    app(\App\Support\ClientAreaSettingStore::class)->put([
+        'notification_dry_run_prod' => false,
+        'notification_dry_run_uat' => true,
+    ]);
+    Http::fake(['mini-micro-uat.test/*' => Http::response(['headers' => ['statusCode' => 200]])]);
+
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('push-notifications.test'), ['topic' => 'Announcement'])
+        ->assertSessionHas('status', fn (string $message) => str_contains($message, 'Dry run UAT berhasil'));
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'mini-micro-uat.test/')
+        && str_contains($request->url(), 'logOnly=true'));
+    expect(PushNotification::query()->sole()->status)->toBe(PushNotificationStatus::DryRun)
+        ->and(\App\Support\MiniMicroNotificationClient::isDryRun())->toBeFalse();
+});
+
 test('breaking news test sends the selected news to uat without changing its status', function () {
     config(['services.mini_micro.base_url' => 'https://mmapi.sgberjangka.id', 'services.mini_micro.uat_base_url' => 'https://mini-micro-uat.test']);
     Http::fake(['https://mini-micro-uat.test/*' => Http::response(['headers' => ['statusCode' => 200]])]);

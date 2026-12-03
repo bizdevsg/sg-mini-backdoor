@@ -79,6 +79,12 @@
                 'active' => request()->routeIs('pengumuman.*'),
             ],
             [
+                'label' => 'Glosarium',
+                'icon' => 'fa-solid fa-book-open',
+                'href' => route('glosarium.index'),
+                'active' => request()->routeIs('glosarium.*'),
+            ],
+            [
                 'label' => 'Signal',
                 'icon' => 'fa-solid fa-signal',
                 'href' => route('signal-categories.index'),
@@ -166,6 +172,28 @@
         ];
     }
 
+    if ($canManageUserManagement) {
+        $contentItems[] = [
+            'label' => 'Video',
+            'icon' => 'fa-solid fa-video',
+            'open' => request()->routeIs('tiktok-videos.*', 'video-tutorial.*'),
+            'children' => [
+                [
+                    'label' => 'Video',
+                    'icon' => 'fa-solid fa-video',
+                    'href' => route('tiktok-videos.index'),
+                    'active' => request()->routeIs('tiktok-videos.*'),
+                ],
+                [
+                    'label' => 'Video Tutorial',
+                    'icon' => 'fa-solid fa-graduation-cap',
+                    'href' => route('video-tutorial.index'),
+                    'active' => request()->routeIs('video-tutorial.*'),
+                ],
+            ],
+        ];
+    }
+
     $navigationSections[] = [
         'heading' => 'Konten',
         'items' => $contentItems,
@@ -212,12 +240,6 @@
                     'icon' => 'fa-solid fa-chart-line',
                     'href' => route('tradingview.index'),
                     'active' => request()->routeIs('tradingview.*'),
-                ],
-                [
-                    'label' => 'Video',
-                    'icon' => 'fa-solid fa-video',
-                    'href' => route('tiktok-videos.index'),
-                    'active' => request()->routeIs('tiktok-videos.*'),
                 ],
                 [
                     'label' => 'Notifikasi Push',

@@ -27,7 +27,7 @@
                             </select>
                             <button type="submit" data-confirm-submit data-confirm-intent="save"
                                 data-confirm-title="Kirim notifikasi tes ke UAT?"
-                                data-confirm-message="Notifikasi tes sungguhan akan dikirim ke server {{ $uatTargetHost }} dan diterima HP penguji UAT. Tidak mempengaruhi jeda broadcast."
+                                data-confirm-message="{{ $uatDryRun ? 'Dry run UAT: server memeriksa payload tanpa mengirim notifikasi ke perangkat.' : 'Notifikasi sungguhan akan dikirim ke pengguna UAT.' }} Target: {{ $uatTargetHost }}. Tidak mempengaruhi jeda broadcast."
                                 data-confirm-action-label="Ya, kirim tes"
                                 class="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-500/15">
                                 <i class="fa-solid fa-flask text-xs"></i> Tes ke UAT
@@ -129,7 +129,7 @@
                                                     @csrf
                                                     <button type="submit" data-confirm-submit data-confirm-intent="save"
                                                         data-confirm-title="Kirim ulang notifikasi ini?"
-                                                        data-confirm-message="{{ $isDryRun ? 'Mode uji aktif: notifikasi tidak akan sampai ke pengguna.' : 'Notifikasi akan di-broadcast ke SEMUA pengguna aplikasi dan tidak bisa dibatalkan.' }}"
+                                                        data-confirm-message="{{ ($notification->source_type === \App\Models\PushNotification::SOURCE_TEST ? $uatDryRun : $isDryRun) ? 'Mode uji aktif: notifikasi tidak akan sampai ke pengguna.' : 'Notifikasi akan di-broadcast ke SEMUA pengguna pada server tujuan dan tidak bisa dibatalkan.' }}"
                                                         data-confirm-action-label="Ya, kirim ulang"
                                                         class="inline-flex items-center gap-1.5 rounded-lg border border-gold/20 bg-gold/8 px-3.5 py-1.5 text-xs font-medium text-gold-soft hover:bg-gold/15">
                                                         <i class="fa-solid fa-rotate-right text-[10px]"></i> Kirim Ulang

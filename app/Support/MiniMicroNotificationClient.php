@@ -49,9 +49,11 @@ class MiniMicroNotificationClient
             ->post(self::ENDPOINT, $payload);
     }
 
-    public static function isDryRun(): bool
+    public static function isDryRun(bool $uat = false): bool
     {
-        return (bool) config('services.mini_micro.dry_run', true);
+        $settings = app(ClientAreaSettingStore::class)->get();
+
+        return $settings[$uat ? 'notification_dry_run_uat' : 'notification_dry_run_prod'];
     }
 
     /**
