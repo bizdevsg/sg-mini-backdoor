@@ -18,7 +18,7 @@ class SalesApiController extends Controller
 
         // Slug tidak ada dan sales nonaktif sengaja dibalas sama persis.
         if ($sales === null) {
-            return response()->json(['message' => 'Sales tidak ditemukan.'], 404);
+            abort(404, 'Sales tidak ditemukan.');
         }
 
         return new SalesResource($sales);

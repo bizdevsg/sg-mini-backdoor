@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\ApiException;
 use App\Support\ClientAreaSettingStore;
 use Closure;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,26 +25,26 @@ class ApplyPublicApiSecuritySettings
         $allowedOrigins = $this->normalizeOrigins($settings['allowed_origin_frontend']);
 
         if (! $settings['api_enabled']) {
-            return $this->jsonError('Public API sedang dinonaktifkan.', 503);
+            throw new ApiException(503, 'SERVICE_UNAVAILABLE', 'Public API sedang dinonaktifkan.');
         }
 
         $origin = trim((string) $request->headers->get('Origin', ''));
         $isTrustedMobileClient = $this->isTrustedMobileClient($request);
 
         if ($origin === '' && ! $isTrustedMobileClient && $allowedOrigins === []) {
-            return $this->jsonError('Allowed Origin Frontend belum dikonfigurasi.', 403);
+            throw new ApiException(403, 'FORBIDDEN', 'Allowed Origin Frontend belum dikonfigurasi.');
         }
 
         if ($origin === '' && ! $isTrustedMobileClient) {
-            return $this->jsonError('Header Origin wajib dikirim untuk API ini.', 403);
+            throw new ApiException(403, 'FORBIDDEN', 'Header Origin wajib dikirim untuk API ini.');
         }
 
         if ($origin !== '' && $allowedOrigins === []) {
-            return $this->jsonError('Allowed Origin Frontend belum dikonfigurasi.', 403);
+            throw new ApiException(403, 'FORBIDDEN', 'Allowed Origin Frontend belum dikonfigurasi.');
         }
 
         if ($origin !== '' && ! $this->isOriginAllowed($origin, $allowedOrigins)) {
-            return $this->jsonError('Origin frontend tidak diizinkan.', 403);
+            throw new ApiException(403, 'FORBIDDEN', 'Origin frontend tidak diizinkan.');
         }
 
         $response = $next($request);
@@ -96,13 +96,6 @@ class ApplyPublicApiSecuritySettings
             static fn (string $value): string => trim($value),
             $segments,
         )));
-    }
-
-    private function jsonError(string $message, int $status): JsonResponse
-    {
-        return response()->json([
-            'message' => $message,
-        ], $status);
     }
 
     private function isTrustedMobileClient(Request $request): bool

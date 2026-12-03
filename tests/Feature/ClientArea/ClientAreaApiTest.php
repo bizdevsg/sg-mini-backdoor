@@ -84,7 +84,7 @@ test('client area api rejects missing origin when allowed origins are configured
     $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.15'])
         ->getJson('/api/v1/client-area', apiKeyHeaders())
         ->assertForbidden()
-        ->assertJsonPath('message', 'Header Origin wajib dikirim untuk API ini.');
+        ->assertJsonPath('error.message', 'Header Origin wajib dikirim untuk API ini.');
 });
 
 test('client area api rejects requests when allowed origin frontend is not configured', function () {
@@ -98,7 +98,7 @@ test('client area api rejects requests when allowed origin frontend is not confi
     $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.16'])
         ->getJson('/api/v1/client-area', apiKeyHeaders())
         ->assertForbidden()
-        ->assertJsonPath('message', 'Allowed Origin Frontend belum dikonfigurasi.');
+        ->assertJsonPath('error.message', 'Allowed Origin Frontend belum dikonfigurasi.');
 });
 
 test('client area api allows trusted mobile app requests without origin header', function () {
@@ -130,7 +130,7 @@ test('client area api returns 503 when public api is disabled', function () {
     $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.12'])
         ->getJson('/api/v1/client-area', apiKeyHeaders())
         ->assertStatus(503)
-        ->assertJsonPath('message', 'Public API sedang dinonaktifkan.');
+        ->assertJsonPath('error.message', 'Public API sedang dinonaktifkan.');
 });
 
 test('client area api rejects disallowed origin', function () {
@@ -147,5 +147,5 @@ test('client area api rejects disallowed origin', function () {
         'Origin' => 'https://evil.test',
     ])->getJson('/api/v1/client-area')
         ->assertForbidden()
-        ->assertJsonPath('message', 'Origin frontend tidak diizinkan.');
+        ->assertJsonPath('error.message', 'Origin frontend tidak diizinkan.');
 });

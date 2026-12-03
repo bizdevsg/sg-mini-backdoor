@@ -46,7 +46,7 @@ test('glossary api shows a term by slug or returns 404', function () {
         ->assertJsonPath('data.title', 'Margin Call')
         ->assertJsonPath('data.desc_en', 'Meaning of Margin Call');
 
-    $this->getJson('/api/v1/glosarium/tidak-ada', apiKeyHeaders())->assertNotFound();
+    $this->getJson('/api/v1/glosarium/tidak-ada', apiKeyHeaders())->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND')->assertJsonPath('error.message', 'Glosarium tidak ditemukan.');
 });
 
 test('glossary api requires a valid api key', function () {

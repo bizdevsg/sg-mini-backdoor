@@ -69,7 +69,8 @@ test('additional data is stored', function () {
 test('invalid events are rejected and not stored', function (array $payload, string $field) {
     $this->postJson('/api/v1/brochure/events', ['event' => 'slide_view', ...$payload])
         ->assertStatus(422)
-        ->assertJsonValidationErrors([$field]);
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+        ->assertJsonStructure(['error' => ['details' => [$field]]]);
 
     expect(BrochureEvent::query()->count())->toBe(0);
 })->with([

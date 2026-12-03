@@ -56,7 +56,7 @@ test('tutorial video api shows a video by slug or returns 404', function () {
     $this->getJson('/api/v1/video-tutorial/cara-transaksi', apiKeyHeaders())
         ->assertSuccessful()->assertJsonPath('data.slug', 'cara-transaksi')->assertJsonPath('data.title_id', 'Cara Transaksi');
 
-    $this->getJson('/api/v1/video-tutorial/tidak-ada', apiKeyHeaders())->assertNotFound();
+    $this->getJson('/api/v1/video-tutorial/tidak-ada', apiKeyHeaders())->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND')->assertJsonPath('error.message', 'Video tutorial tidak ditemukan.');
 });
 
 test('tutorial video api requires a valid api key', function () {

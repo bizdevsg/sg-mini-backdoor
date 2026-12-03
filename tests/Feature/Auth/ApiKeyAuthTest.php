@@ -9,7 +9,7 @@ uses(LazilyRefreshDatabase::class);
 test('api rejects requests without api key', function () {
     $this->getJson('/api/v1/banner')
         ->assertForbidden()
-        ->assertJsonPath('message', 'API key tidak valid.');
+        ->assertJsonPath('error.message', 'API key tidak valid.');
 });
 
 test('api accepts requests with valid api key header', function () {
@@ -30,7 +30,7 @@ test('api rejects requests with an invalid api key', function () {
     $this->getJson('/api/v1/banner', [
         'X-API-Key' => 'invalid-api-key',
     ])->assertForbidden()
-        ->assertJsonPath('message', 'API key tidak valid.');
+        ->assertJsonPath('error.message', 'API key tidak valid.');
 });
 
 test('api rejects requests when api key hash is malformed', function () {
@@ -39,5 +39,5 @@ test('api rejects requests when api key hash is malformed', function () {
     $this->getJson('/api/v1/banner', [
         'X-API-Key' => 'any-api-key',
     ])->assertForbidden()
-        ->assertJsonPath('message', 'API key belum dikonfigurasi.');
+        ->assertJsonPath('error.message', 'API key belum dikonfigurasi.');
 });

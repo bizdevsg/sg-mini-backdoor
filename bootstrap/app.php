@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\ApplyBrochureCors;
+use App\Http\Middleware\AssignRequestId;
+use App\Support\ApiErrorRenderer;
 use App\Http\Middleware\AuthenticateApiWithKey;
 use App\Http\Middleware\ApplyPublicApiSecuritySettings;
 use App\Http\Middleware\CaptureCrudUndo;
@@ -25,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Di-prepend agar berjalan sebelum HandleCors global.
         $middleware->prepend(ApplyBrochureCors::class);
+        $middleware->prepend(AssignRequestId::class);
 
         $middleware->alias([
             'admin.panel.access' => EnsureAdminPanelAccess::class,
@@ -39,6 +42,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Semua error di /api/* dirender ke format standar (docs/api-error-handling.md).
+        // Didaftarkan pertama supaya mendahului handler PostTooLargeException di bawah.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (ApiErrorRenderer::shouldRender($request)) {
+                return ApiErrorRenderer::render($e, $request);
+            }
+        });
 
         // Request melebihi post_max_size PHP: tampilkan pesan yang jelas, bukan halaman 413.
         $exceptions->render(function (PostTooLargeException $e, Request $request) {

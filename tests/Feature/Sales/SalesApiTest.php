@@ -30,7 +30,7 @@ test('unknown and inactive sales return the same 404', function () {
     foreach (['bima-solid', 'tidak-ada'] as $slug) {
         $this->getJson("/api/v1/sales/{$slug}")
             ->assertNotFound()
-            ->assertExactJson(['message' => 'Sales tidak ditemukan.']);
+            ->assertJsonPath('error.code', 'NOT_FOUND')->assertJsonPath('error.message', 'Sales tidak ditemukan.');
     }
 });
 

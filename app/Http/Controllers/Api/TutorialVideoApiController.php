@@ -45,7 +45,9 @@ class TutorialVideoApiController extends Controller
 
     public function show(string $slug): JsonResponse
     {
-        $video = TutorialVideo::query()->where('slug', $slug)->firstOrFail();
+        $video = TutorialVideo::query()->where('slug', $slug)->first();
+
+        abort_if($video === null, 404, 'Video tutorial tidak ditemukan.');
 
         return response()->json(['data' => (new TutorialVideoResource($video))->resolve()]);
     }

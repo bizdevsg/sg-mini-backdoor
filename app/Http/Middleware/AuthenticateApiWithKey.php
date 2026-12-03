@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\ApiException;
 use Closure;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,20 +16,13 @@ class AuthenticateApiWithKey
         $providedKey = (string) $request->header($headerName, '');
 
         if (preg_match('/\A[a-f0-9]{64}\z/D', $configuredKeyHash) !== 1) {
-            return $this->forbidden('API key belum dikonfigurasi.');
+            throw new ApiException(403, 'FORBIDDEN', 'API key belum dikonfigurasi.');
         }
 
         if ($providedKey === '' || ! hash_equals($configuredKeyHash, hash('sha256', $providedKey))) {
-            return $this->forbidden('API key tidak valid.');
+            throw new ApiException(403, 'FORBIDDEN', 'API key tidak valid.');
         }
 
         return $next($request);
-    }
-
-    private function forbidden(string $message): JsonResponse
-    {
-        return response()->json([
-            'message' => $message,
-        ], 403);
     }
 }

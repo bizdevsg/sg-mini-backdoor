@@ -43,7 +43,9 @@ class GlossaryApiController extends Controller
 
     public function show(string $slug): JsonResponse
     {
-        $glossary = Glossary::query()->where('slug', $slug)->firstOrFail();
+        $glossary = Glossary::query()->where('slug', $slug)->first();
+
+        abort_if($glossary === null, 404, 'Glosarium tidak ditemukan.');
 
         return response()->json(['data' => (new GlossaryResource($glossary))->resolve()]);
     }
