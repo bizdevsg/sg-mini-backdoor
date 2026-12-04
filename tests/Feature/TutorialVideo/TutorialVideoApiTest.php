@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\TutorialVideo;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
@@ -25,6 +26,7 @@ test('tutorial video api lists videos newest first with embed urls', function ()
     tutorialVideo(['title_id' => 'Lama', 'created_at' => now()->subDay()]);
     tutorialVideo(['title_id' => 'Baru', 'video_url' => null, 'file_path' => 'videos/tutorial/a.mp4']);
     tutorialVideo(['title_id' => 'Tengah', 'created_at' => now()->subHour()]);
+    app(ApiJsonCacheService::class)->refreshTutorialVideo();
 
     $this->getJson('/api/v1/video-tutorial', apiKeyHeaders())
         ->assertSuccessful()
@@ -42,6 +44,7 @@ test('tutorial video api lists videos newest first with embed urls', function ()
 test('tutorial video api can search and paginate', function () {
     tutorialVideo(['title_id' => 'Cara transaksi emas', 'title_en' => 'Gold trading']);
     tutorialVideo(['title_id' => 'Edukasi', 'title_en' => 'Education']);
+    app(ApiJsonCacheService::class)->refreshTutorialVideo();
 
     $this->getJson('/api/v1/video-tutorial?search=gold', apiKeyHeaders())
         ->assertSuccessful()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.title_id', 'Cara transaksi emas');
@@ -52,6 +55,7 @@ test('tutorial video api can search and paginate', function () {
 
 test('tutorial video api shows a video by slug or returns 404', function () {
     tutorialVideo(['title_id' => 'Cara Transaksi', 'slug' => 'cara-transaksi']);
+    app(ApiJsonCacheService::class)->refreshTutorialVideo();
 
     $this->getJson('/api/v1/video-tutorial/cara-transaksi', apiKeyHeaders())
         ->assertSuccessful()->assertJsonPath('data.slug', 'cara-transaksi')->assertJsonPath('data.title_id', 'Cara Transaksi');

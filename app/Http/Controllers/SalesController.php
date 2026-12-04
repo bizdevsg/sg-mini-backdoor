@@ -6,6 +6,7 @@ use App\Http\Requests\Sales\StoreSalesRequest;
 use App\Http\Requests\Sales\UpdateSalesRequest;
 use App\Http\Requests\Sales\UpdateSalesStatusRequest;
 use App\Models\Sales;
+use App\Support\ApiJsonCacheService;
 use App\Support\DuplicateEntryGuard;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
@@ -14,6 +15,10 @@ use Illuminate\Http\Request;
 
 class SalesController extends Controller
 {
+    public function __construct(
+        private readonly ApiJsonCacheService $apiJsonCacheService,
+    ) {}
+
     public function index(Request $request): View
     {
         $sales = Sales::query()
@@ -53,6 +58,8 @@ class SalesController extends Controller
             throw DuplicateEntryGuard::translate($exception, 'name', 'Link gagal dibuat. Silakan simpan sekali lagi.');
         }
 
+        $this->apiJsonCacheService->refreshSales();
+
         return redirect()
             ->route('sales.index')
             ->with('status', "Sales berhasil ditambahkan dengan link /{$sales->slug}/.");
@@ -68,6 +75,7 @@ class SalesController extends Controller
     public function update(UpdateSalesRequest $request, Sales $sales): RedirectResponse
     {
         $sales->update($request->validated());
+        $this->apiJsonCacheService->refreshSales();
 
         return redirect()
             ->route('sales.index')
@@ -79,6 +87,7 @@ class SalesController extends Controller
         $isActive = $request->boolean('is_active');
 
         $sales->update(['is_active' => $isActive]);
+        $this->apiJsonCacheService->refreshSales();
 
         return back()->with(
             'status',

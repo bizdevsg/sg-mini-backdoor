@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
@@ -22,6 +23,18 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class ClientAreaSetting extends Model
 {
+    /**
+     * Cache API Client Area ikut diperbarui dari jalur mana pun pengaturan berubah
+     * (admin, seeder, tinker), karena nilainya berfungsi sebagai saklar.
+     */
+    protected static function booted(): void
+    {
+        $refresh = static fn () => app(ApiJsonCacheService::class)->refreshClientArea();
+
+        static::saved($refresh);
+        static::deleted($refresh);
+    }
+
     /**
      * @return array<string, string>
      */

@@ -2,6 +2,7 @@
 
 use App\Models\TutorialVideo;
 use App\Models\User;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 
@@ -26,6 +27,22 @@ test('superadmin can add update and delete youtube tutorial videos', function ()
     $this->get(route('video-tutorial.index'))->assertSee('youtube.com/embed/ZyXwVuTsRqP');
     $this->delete(route('video-tutorial.destroy', $video))->assertRedirect();
     $this->assertDatabaseMissing('tutorial_videos', ['id' => $video->id]);
+});
+
+test('tutorial video api cache is refreshed when admins create update and delete videos', function () {
+    $this->actingAs(User::factory()->superadmin()->create());
+    $cache = app(ApiJsonCacheService::class);
+    $data = ['title_id' => 'Cache video', 'title_en' => 'Cache video', 'desc_id' => 'a', 'desc_en' => 'a', 'video_url' => 'https://youtu.be/AbCdEfGhIjK'];
+
+    $this->post(route('video-tutorial.store'), $data);
+    expect(array_column($cache->tutorialVideoItems(), 'slug'))->toBe(['cache-video']);
+
+    $video = TutorialVideo::query()->sole();
+    $this->put(route('video-tutorial.update', $video), [...$data, 'title_id' => 'Judul baru']);
+    expect(array_column($cache->tutorialVideoItems(), 'title_id'))->toBe(['Judul baru']);
+
+    $this->delete(route('video-tutorial.destroy', $video));
+    expect($cache->tutorialVideoItems())->toBe([]);
 });
 
 test('tutorial video slug is unique for duplicate titles', function () {

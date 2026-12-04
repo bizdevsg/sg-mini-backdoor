@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Glossary\SaveGlossaryRequest;
 use App\Models\Glossary;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class GlossaryController extends Controller
 {
+    public function __construct(
+        private readonly ApiJsonCacheService $apiJsonCacheService,
+    ) {}
+
     public function index(Request $request): View
     {
         $search = $request->string('search')->toString();
@@ -30,6 +35,7 @@ class GlossaryController extends Controller
     public function store(SaveGlossaryRequest $request): RedirectResponse
     {
         Glossary::query()->create($request->validated());
+        $this->apiJsonCacheService->refreshGlossary();
 
         return redirect()->route('glosarium.index')->with('status', 'Glosarium berhasil ditambahkan.');
     }
@@ -42,6 +48,7 @@ class GlossaryController extends Controller
     public function update(SaveGlossaryRequest $request, Glossary $glossary): RedirectResponse
     {
         $glossary->update($request->validated());
+        $this->apiJsonCacheService->refreshGlossary();
 
         return redirect()->route('glosarium.index')->with('status', 'Glosarium berhasil diperbarui.');
     }
@@ -49,6 +56,7 @@ class GlossaryController extends Controller
     public function destroy(Glossary $glossary): RedirectResponse
     {
         $glossary->delete();
+        $this->apiJsonCacheService->refreshGlossary();
 
         return redirect()->route('glosarium.index')->with('status', 'Glosarium berhasil dihapus.');
     }

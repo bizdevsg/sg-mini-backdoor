@@ -7,6 +7,7 @@ use App\Http\Requests\BrochureVideo\StoreBrochureVideoRequest;
 use App\Http\Requests\BrochureVideo\UpdateBrochureVideoRequest;
 use App\Http\Requests\BrochureVideo\UpdateBrochureVideoStatusRequest;
 use App\Models\BrochureVideo;
+use App\Support\ApiJsonCacheService;
 use App\Support\DuplicateEntryGuard;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Storage;
 
 class BrochureVideoController extends Controller
 {
+    public function __construct(
+        private readonly ApiJsonCacheService $apiJsonCacheService,
+    ) {}
+
     public function index(): View
     {
         // Tanpa pagination: urutan diatur terhadap seluruh daftar.
@@ -43,6 +48,8 @@ class BrochureVideoController extends Controller
             throw DuplicateEntryGuard::translate($exception, 'title', 'ID video gagal dibuat. Silakan simpan sekali lagi.');
         }
 
+        $this->apiJsonCacheService->refreshBrochureVideo();
+
         return redirect()
             ->route('brochure-videos.index')
             ->with('status', "Video brosur berhasil ditambahkan dengan ID {$video->key}.");
@@ -66,6 +73,7 @@ class BrochureVideoController extends Controller
         }
 
         $brochureVideo->update($data);
+        $this->apiJsonCacheService->refreshBrochureVideo();
 
         // File upload lama dihapus setelah diganti link YouTube.
         if ($oldPath !== $brochureVideo->file_path) {
@@ -82,6 +90,7 @@ class BrochureVideoController extends Controller
         $isActive = $request->boolean('is_active');
 
         $brochureVideo->update(['is_active' => $isActive]);
+        $this->apiJsonCacheService->refreshBrochureVideo();
 
         return back()->with(
             'status',
@@ -109,6 +118,8 @@ class BrochureVideoController extends Controller
                 BrochureVideo::query()->whereKey($id)->update(['sort_order' => $position + 1]);
             }
         });
+
+        $this->apiJsonCacheService->refreshBrochureVideo();
 
         return back()->with('status', 'Urutan video berhasil diperbarui.');
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TutorialVideo\SaveTutorialVideoRequest;
 use App\Models\TutorialVideo;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,10 @@ use Illuminate\Support\Facades\Storage;
 
 class TutorialVideoController extends Controller
 {
+    public function __construct(
+        private readonly ApiJsonCacheService $apiJsonCacheService,
+    ) {}
+
     public function index(Request $request): View
     {
         $search = $request->string('search')->toString();
@@ -32,6 +37,7 @@ class TutorialVideoController extends Controller
         $data = $request->validated();
 
         TutorialVideo::query()->create([...$data, 'slug' => TutorialVideo::generateSlug($data['title_id'])]);
+        $this->apiJsonCacheService->refreshTutorialVideo();
 
         return redirect()->route('video-tutorial.index')->with('status', 'Video tutorial berhasil ditambahkan.');
     }
@@ -53,6 +59,7 @@ class TutorialVideoController extends Controller
         }
 
         $tutorialVideo->update($data);
+        $this->apiJsonCacheService->refreshTutorialVideo();
 
         // File upload lama dihapus setelah diganti link YouTube.
         if ($oldPath !== null && $tutorialVideo->file_path === null) {
@@ -66,6 +73,7 @@ class TutorialVideoController extends Controller
     {
         $path = $tutorialVideo->file_path;
         $tutorialVideo->delete();
+        $this->apiJsonCacheService->refreshTutorialVideo();
 
         if ($path !== null) {
             Storage::disk('public')->delete($path);

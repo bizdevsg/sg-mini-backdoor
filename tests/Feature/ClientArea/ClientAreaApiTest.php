@@ -149,3 +149,27 @@ test('client area api rejects disallowed origin', function () {
         ->assertForbidden()
         ->assertJsonPath('error.message', 'Origin frontend tidak diizinkan.');
 });
+
+test('client area api cache follows setting changes and exposes only public fields', function () {
+    config()->set('api-auth.key_hash', hash('sha256', 'test-api-key'));
+
+    $setting = ClientAreaSetting::query()->create([
+        'client_area_dev' => false,
+        'client_area_prod' => false,
+        'api_enabled' => true,
+        'api_key_rotation_notice' => 'rahasia',
+    ]);
+    $headers = [...apiKeyHeaders(), 'X-Client-Type' => 'mobile-app'];
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.31'])
+        ->getJson('/api/v1/client-area', $headers)
+        ->assertSuccessful()
+        ->assertJsonPath('data.prod', false)
+        ->assertJsonMissingPath('data.api_key_rotation_notice');
+
+    $setting->update(['client_area_prod' => true]);
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.32'])
+        ->getJson('/api/v1/client-area', $headers)
+        ->assertJsonPath('data.prod', true);
+});

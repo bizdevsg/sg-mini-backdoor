@@ -255,6 +255,22 @@ class ApiDocumentationController extends Controller
                 ],
             ],
             [
+                'title' => 'Glosarium',
+                'description' => 'Tampilkan istilah dan deskripsinya di website atau aplikasi Anda',
+                'endpoints' => [
+                    ['method' => 'GET', 'path' => '/glosarium', 'notes' => 'Ambil daftar istilah dari data, tersusun A–Z. Tambahkan search untuk mencari istilah atau slug, page untuk memilih halaman, dan per_page untuk jumlah item (default 20, maksimal 100).'],
+                    ['method' => 'GET', 'path' => '/glosarium/{slug}', 'notes' => 'Ganti {slug} dengan nilai slug dari daftar. Tampilkan data.title, lalu pilih data.desc_id untuk bahasa Indonesia atau data.desc_en untuk Inggris. Jika menerima 404, muat ulang daftar untuk mendapatkan tautan terbaru.'],
+                ],
+            ],
+            [
+                'title' => 'Video Tutorial',
+                'description' => 'Tampilkan daftar tutorial dan putar video di aplikasi Anda',
+                'endpoints' => [
+                    ['method' => 'GET', 'path' => '/video-tutorial', 'notes' => 'Ambil daftar tutorial dari data, mulai dari yang terbaru. Gunakan search untuk mencari judul Indonesia/Inggris atau slug. Atur page dan per_page untuk berpindah halaman (default 20 item, maksimal 100).'],
+                    ['method' => 'GET', 'path' => '/video-tutorial/{slug}', 'notes' => 'Ganti {slug} dengan nilai dari daftar. Pilih title_id/desc_id atau title_en/desc_en sesuai bahasa pengguna. Putar embed_url melalui iframe; jika kosong, gunakan file_url pada pemutar video. Untuk autoplay, gunakan autoplay_embed_url jika tersedia.'],
+                ],
+            ],
+            [
                 'title' => 'Profil Perusahaan',
                 'description' => 'List API Profil Perusahaan',
                 'endpoints' => [
@@ -278,6 +294,22 @@ class ApiDocumentationController extends Controller
         ];
 
         $requestExamples = [
+            [
+                'label' => 'Glosarium List - Web Client',
+                'command' => "curl --get \"{$apiBaseUrl}/glosarium\" --data-urlencode \"search=margin\" --data-urlencode \"page=1\" --data-urlencode \"per_page=20\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"Origin: {$webOriginExample}\"",
+            ],
+            [
+                'label' => 'Glosarium Detail - Web Client',
+                'command' => "curl \"{$apiBaseUrl}/glosarium/margin\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"Origin: {$webOriginExample}\"",
+            ],
+            [
+                'label' => 'Video Tutorial List - Mobile App',
+                'command' => "curl --get \"{$apiBaseUrl}/video-tutorial\" --data-urlencode \"search=transaksi\" --data-urlencode \"page=1\" --data-urlencode \"per_page=20\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"{$mobileClientHeader}: {$mobileClientValue}\"",
+            ],
+            [
+                'label' => 'Video Tutorial Detail - Mobile App',
+                'command' => "curl \"{$apiBaseUrl}/video-tutorial/cara-transaksi\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"{$mobileClientHeader}: {$mobileClientValue}\"",
+            ],
             [
                 'label' => 'Banner List - Web Client',
                 'command' => "curl --request GET \"{$apiBaseUrl}/banner\" \\\n  --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" \\\n  --header \"Origin: {$webOriginExample}\"",

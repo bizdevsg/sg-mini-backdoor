@@ -5,37 +5,45 @@ namespace App\Support;
 use App\Http\Resources\BannerResource;
 use App\Http\Resources\BeritaCategoryResource;
 use App\Http\Resources\BeritaResource;
+use App\Http\Resources\BrochureVideoResource;
 use App\Http\Resources\ClientAreaTiktokVideoResource;
 use App\Http\Resources\CompanyProfileResource;
 use App\Http\Resources\EbookCategoryResource;
 use App\Http\Resources\EbookResource;
+use App\Http\Resources\GlossaryResource;
 use App\Http\Resources\InformasiResource;
 use App\Http\Resources\LegalitasResource;
 use App\Http\Resources\PenghargaanResource;
 use App\Http\Resources\PrivacyPolicyResource;
 use App\Http\Resources\ProdukResource;
+use App\Http\Resources\SalesResource;
 use App\Http\Resources\SignalCategoryResource;
 use App\Http\Resources\SignalResource;
 use App\Http\Resources\TermsAndConditionResource;
 use App\Http\Resources\TradingviewSymbolResource;
+use App\Http\Resources\TutorialVideoResource;
 use App\Http\Resources\WakilPialangCategoryResource;
 use App\Http\Resources\WakilPialangResource;
 use App\Models\Banner;
 use App\Models\Berita;
 use App\Models\BeritaCategory;
+use App\Models\BrochureVideo;
 use App\Models\ClientAreaTiktokVideo;
 use App\Models\CompanyProfile;
 use App\Models\Ebook;
 use App\Models\EbookCategory;
+use App\Models\Glossary;
 use App\Models\Informasi;
 use App\Models\Legalitas;
 use App\Models\Penghargaan;
 use App\Models\PrivacyPolicy;
 use App\Models\Produk;
+use App\Models\Sales;
 use App\Models\Signal;
 use App\Models\SignalCategory;
 use App\Models\TermsAndCondition;
 use App\Models\TradingviewSymbol;
+use App\Models\TutorialVideo;
 use App\Models\WakilPialang;
 use App\Models\WakilPialangCategory;
 use Illuminate\Support\Carbon;
@@ -224,6 +232,51 @@ class ApiJsonCacheService
         }
 
         $this->refreshWakilPialangCategories();
+    }
+
+    public function ensureClientAreaCache(): void
+    {
+        if ($this->cacheExists('client-area')) {
+            return;
+        }
+
+        $this->refreshClientArea();
+    }
+
+    public function ensureSalesCache(): void
+    {
+        if ($this->cacheExists('sales')) {
+            return;
+        }
+
+        $this->refreshSales();
+    }
+
+    public function ensureBrochureVideoCache(): void
+    {
+        if ($this->cacheExists('brochure-videos')) {
+            return;
+        }
+
+        $this->refreshBrochureVideo();
+    }
+
+    public function ensureGlossaryCache(): void
+    {
+        if ($this->cacheExists('glossary')) {
+            return;
+        }
+
+        $this->refreshGlossary();
+    }
+
+    public function ensureTutorialVideoCache(): void
+    {
+        if ($this->cacheExists('tutorial-videos')) {
+            return;
+        }
+
+        $this->refreshTutorialVideo();
     }
 
     public function refreshProduk(): void
@@ -452,6 +505,71 @@ class ApiJsonCacheService
         $this->write('wakil-pialang-categories', $items);
     }
 
+    public function refreshClientArea(): void
+    {
+        // Hanya enam field publik yang disimpan; pengaturan keamanan API tidak ikut.
+        $settings = app(ClientAreaSettingStore::class)->get();
+
+        $this->write('client-area', [[
+            'dev' => $settings['client_area_dev'],
+            'prod' => $settings['client_area_prod'],
+            'tawk_to_dev' => $settings['tawk_to_dev'],
+            'tawk_to_prod' => $settings['tawk_to_prod'],
+            'trade_pilot_dev' => $settings['trade_pilot_dev'],
+            'trade_pilot_prod' => $settings['trade_pilot_prod'],
+        ]]);
+    }
+
+    public function refreshSales(): void
+    {
+        // Hanya sales aktif; sales nonaktif sengaja tidak ada di cache supaya dijawab 404.
+        $items = Sales::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Sales $sales) => (new SalesResource($sales))->resolve())
+            ->all();
+
+        $this->write('sales', $items);
+    }
+
+    public function refreshBrochureVideo(): void
+    {
+        // Data mentah saja. URL file dihitung saat dibaca karena mengikuti domain request.
+        $items = BrochureVideo::query()
+            ->where('is_active', true)
+            ->ordered()
+            ->get()
+            ->map(fn (BrochureVideo $video): array => $video->only(['key', 'title', 'summary', 'file_path', 'external_url']))
+            ->all();
+
+        $this->write('brochure-videos', $items);
+    }
+
+    public function refreshGlossary(): void
+    {
+        $items = Glossary::query()
+            ->orderBy('title')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Glossary $glossary) => (new GlossaryResource($glossary))->resolve())
+            ->all();
+
+        $this->write('glossary', $items);
+    }
+
+    public function refreshTutorialVideo(): void
+    {
+        $items = TutorialVideo::query()
+            ->latest()
+            ->latest('id')
+            ->get()
+            ->map(fn (TutorialVideo $video) => (new TutorialVideoResource($video))->resolve())
+            ->all();
+
+        $this->write('tutorial-videos', $items);
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -612,6 +730,48 @@ class ApiJsonCacheService
     public function wakilPialangCategoryItems(): array
     {
         return $this->readItems('wakil-pialang-categories');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function glossaryItems(): array
+    {
+        return $this->readItems('glossary');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function tutorialVideoItems(): array
+    {
+        return $this->readItems('tutorial-videos');
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function clientAreaItem(): ?array
+    {
+        $items = $this->readItems('client-area');
+
+        return is_array($items[0] ?? null) ? $items[0] : null;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function salesItems(): array
+    {
+        return $this->readItems('sales');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function brochureVideoItems(): array
+    {
+        return $this->readItems('brochure-videos');
     }
 
     /**

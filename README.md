@@ -35,6 +35,13 @@ docker compose down
 
 Database bersama dikelola oleh stack global; volume `app-storage` menyimpan file aplikasi. Jangan gunakan `docker compose down -v` kecuali volume project memang boleh dihapus.
 
+## Dokumentasi API SG-Admin
+
+- [Panduan API Glosarium dan Video Tutorial](docs/api-glosarium-dan-video-tutorial.md): 1. Base URL dan Autentikasi, 2. API Glosarium, 3. API Video Tutorial.
+- [Format error API](docs/api-error-handling.md).
+
+Ringkasan endpoint dan contoh request juga tersedia melalui menu **Dokumentasi API** di panel superadmin, termasuk versi cetaknya.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

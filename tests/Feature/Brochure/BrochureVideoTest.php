@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\BrochureVideo;
 use App\Models\SystemActivityLog;
 use App\Models\User;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 
@@ -204,6 +205,7 @@ test('public api returns only active videos in order with four fields', function
     BrochureVideo::factory()->create(['key' => 'dua', 'title' => 'Dua', 'summary' => 'Kedua', 'sort_order' => 2, 'external_url' => 'https://cdn.example.com/dua.mp4']);
     BrochureVideo::factory()->create(['key' => 'satu', 'title' => 'Satu', 'summary' => 'Pertama', 'sort_order' => 1, 'external_url' => null, 'file_path' => 'brochure-videos/satu.mp4']);
     BrochureVideo::factory()->inactive()->create(['key' => 'mati', 'sort_order' => 0]);
+    app(ApiJsonCacheService::class)->refreshBrochureVideo();
 
     $this->getJson('http://admin.example.test/api/v1/brochure/videos')
         ->assertOk()
@@ -216,12 +218,15 @@ test('public api returns only active videos in order with four fields', function
 test('uploaded video src follows the requested domain like other uploads and is https', function (string $origin) {
     config()->set('app.url', 'http://localhost:8080');
     BrochureVideo::factory()->create(['external_url' => null, 'file_path' => 'brochure-videos/a.mp4']);
+    app(ApiJsonCacheService::class)->refreshBrochureVideo();
 
     expect($this->getJson("{$origin}/api/v1/brochure/videos")->json('data.0.src'))
         ->toBe('https://media.example.com/storage/brochure-videos/a.mp4');
 })->with(['https://media.example.com', 'http://media.example.com']);
 
 test('public api returns an empty list when there are no videos', function () {
+    app(ApiJsonCacheService::class)->refreshBrochureVideo();
+
     $this->getJson('/api/v1/brochure/videos')->assertOk()->assertExactJson(['data' => []]);
 });
 
@@ -241,4 +246,15 @@ test('public api has cors rate limit and no visitor logging', function () {
     $this->getJson('/api/v1/brochure/videos')->assertTooManyRequests();
 
     expect(SystemActivityLog::query()->count())->toBe(0);
+});
+
+test('public api cache follows admin changes without manual refresh', function () {
+    $this->actingAs(User::factory()->superadmin()->create());
+
+    $this->post(route('brochure-videos.store'), videoPayload(['title' => 'Cache Video']))->assertRedirect();
+    $video = BrochureVideo::query()->sole();
+    $this->getJson('/api/v1/brochure/videos')->assertOk()->assertJsonPath('data.0.title', 'Cache Video');
+
+    $this->patch(route('brochure-videos.status', $video), ['is_active' => 0]);
+    $this->getJson('/api/v1/brochure/videos')->assertOk()->assertExactJson(['data' => []]);
 });

@@ -2,6 +2,7 @@
 
 use App\Models\Sales;
 use App\Models\SystemActivityLog;
+use App\Support\ApiJsonCacheService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
@@ -12,6 +13,7 @@ beforeEach(function () {
         'slug' => 'luna-solid',
         'whatsapp_number' => '6281234567890',
     ]);
+    app(ApiJsonCacheService::class)->refreshSales();
 });
 
 test('public api returns only slug name and number without api key', function () {
@@ -26,6 +28,7 @@ test('public api returns only slug name and number without api key', function ()
 
 test('unknown and inactive sales return the same 404', function () {
     Sales::factory()->inactive()->create(['slug' => 'bima-solid']);
+    app(ApiJsonCacheService::class)->refreshSales();
 
     foreach (['bima-solid', 'tidak-ada'] as $slug) {
         $this->getJson("/api/v1/sales/{$slug}")
@@ -99,4 +102,18 @@ test('cors behaviour of other api endpoints is unchanged', function () {
         'Origin' => 'https://evil.example',
         'Access-Control-Request-Method' => 'GET',
     ]))->assertHeader('Access-Control-Allow-Origin', '*');
+});
+
+test('sales api cache follows admin changes without manual refresh', function () {
+    $this->actingAs(App\Models\User::factory()->superadmin()->create());
+    $sales = Sales::query()->where('slug', 'luna-solid')->sole();
+
+    $this->put(route('sales.update', $sales), ['name' => 'Luna Baru', 'whatsapp_number' => '6281200000000', 'is_active' => '1']);
+    $this->getJson('/api/v1/sales/luna-solid')->assertOk()->assertJsonPath('data.name', 'Luna Baru');
+
+    $this->patch(route('sales.status', $sales), ['is_active' => 0]);
+    $this->getJson('/api/v1/sales/luna-solid')->assertNotFound();
+
+    $this->patch(route('sales.status', $sales), ['is_active' => 1]);
+    $this->getJson('/api/v1/sales/luna-solid')->assertOk();
 });
