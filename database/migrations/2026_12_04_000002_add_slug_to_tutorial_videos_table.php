@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('slug', 191)->nullable()->after('title_en');
         });
 
-        // Video yang sudah ada diberi slug dari title_id, berurutan supaya yang kembar dapat -2, -3, dst.
+        // Video yang sudah ada diberi slug dari title_id dengan kode unik di depannya.
         foreach (DB::table('tutorial_videos')->orderBy('id')->get(['id', 'title_id']) as $row) {
             DB::table('tutorial_videos')->where('id', $row->id)
                 ->update(['slug' => TutorialVideo::generateSlug($row->title_id)]);

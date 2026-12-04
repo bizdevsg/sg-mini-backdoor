@@ -10,16 +10,18 @@ use Illuminate\Support\Str;
 #[Fillable(['title_id', 'title_en', 'slug', 'desc_id', 'desc_en', 'video_url', 'file_path'])]
 class TutorialVideo extends Model
 {
-    /** Slug dari judul Indonesia; judul kembar mendapat akhiran -2, -3, dst. */
+    /**
+     * Kode unik di depan ditambah judul Indonesia, contoh: k3f9a2-cara-transaksi. Hanya dipakai
+     * saat video dibuat; sesudahnya slug tidak berubah agar link yang dipakai client tetap jalan.
+     */
     public static function generateSlug(string $title): string
     {
-        $base = Str::slug($title) ?: 'video-tutorial';
-        $slug = $base;
-        $counter = 2;
+        // Disisakan ruang untuk kode 6 karakter dan "-" dari batas kolom 191.
+        $base = rtrim(substr(Str::slug($title), 0, 150), '-') ?: 'video-tutorial';
 
-        while (static::query()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$counter++;
-        }
+        do {
+            $slug = Str::lower(Str::random(6)).'-'.$base;
+        } while (static::query()->where('slug', $slug)->exists());
 
         return $slug;
     }

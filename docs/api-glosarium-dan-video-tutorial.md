@@ -304,7 +304,7 @@ Respons `200`:
   "data": [
     {
       "id": 7,
-      "slug": "cara-transaksi",
+      "slug": "k3f9a2-cara-transaksi",
       "title_id": "Cara Transaksi",
       "title_en": "How to Trade",
       "desc_id": "Panduan penggunaan menu transaksi.",
@@ -345,7 +345,7 @@ Respons `200`:
 {
   "data": {
     "id": 7,
-    "slug": "cara-transaksi",
+    "slug": "k3f9a2-cara-transaksi",
     "title_id": "Cara Transaksi",
     "title_en": "How to Trade",
     "desc_id": "Panduan penggunaan menu transaksi.",

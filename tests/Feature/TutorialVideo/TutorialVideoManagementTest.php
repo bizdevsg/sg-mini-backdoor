@@ -15,11 +15,12 @@ test('superadmin can add update and delete youtube tutorial videos', function ()
     $this->post(route('video-tutorial.store'), [...$data, 'video_url' => 'https://www.youtube.com/watch?v=AbCdEfGhIjK'])
         ->assertRedirect(route('video-tutorial.index'))->assertSessionHasNoErrors();
     $video = TutorialVideo::query()->sole();
-    expect($video->video_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK')->and($video->slug)->toBe('cara-transaksi');
+    expect($video->video_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK')->and($video->slug)->toMatch('/^[a-z0-9]{6}-cara-transaksi$/');
+    $slug = $video->slug;
 
     $this->put(route('video-tutorial.update', $video), [...$data, 'video_url' => '<iframe src="https://www.youtube.com/embed/ZyXwVuTsRqP"></iframe>'])
         ->assertRedirect()->assertSessionHasNoErrors();
-    expect($video->refresh()->video_url)->toBe('https://www.youtube.com/embed/ZyXwVuTsRqP')->and($video->slug)->toBe('cara-transaksi');
+    expect($video->refresh()->video_url)->toBe('https://www.youtube.com/embed/ZyXwVuTsRqP')->and($video->slug)->toBe($slug);
 
     $this->put(route('video-tutorial.update', $video), [...$data, 'video_url' => '']);
     expect($video->refresh()->video_url)->toBe('https://www.youtube.com/embed/ZyXwVuTsRqP');
@@ -35,9 +36,9 @@ test('tutorial video api cache is refreshed when admins create update and delete
     $data = ['title_id' => 'Cache video', 'title_en' => 'Cache video', 'desc_id' => 'a', 'desc_en' => 'a', 'video_url' => 'https://youtu.be/AbCdEfGhIjK'];
 
     $this->post(route('video-tutorial.store'), $data);
-    expect(array_column($cache->tutorialVideoItems(), 'slug'))->toBe(['cache-video']);
-
     $video = TutorialVideo::query()->sole();
+    expect(array_column($cache->tutorialVideoItems(), 'slug'))->toBe([$video->slug]);
+
     $this->put(route('video-tutorial.update', $video), [...$data, 'title_id' => 'Judul baru']);
     expect(array_column($cache->tutorialVideoItems(), 'title_id'))->toBe(['Judul baru']);
 
@@ -52,7 +53,12 @@ test('tutorial video slug is unique for duplicate titles', function () {
     $this->post(route('video-tutorial.store'), $data);
     $this->post(route('video-tutorial.store'), $data);
 
-    expect(TutorialVideo::query()->orderBy('id')->pluck('slug')->all())->toBe(['cara-transaksi', 'cara-transaksi-2']);
+    $slugs = TutorialVideo::query()->orderBy('id')->pluck('slug')->all();
+
+    expect($slugs)->toHaveCount(2)->and($slugs[0])->not->toBe($slugs[1]);
+    foreach ($slugs as $slug) {
+        expect($slug)->toMatch('/^[a-z0-9]{6}-cara-transaksi$/');
+    }
 });
 
 test('legacy uploaded tutorial file is removed when replaced by a youtube link', function () {

@@ -54,11 +54,11 @@ test('tutorial video api can search and paginate', function () {
 });
 
 test('tutorial video api shows a video by slug or returns 404', function () {
-    tutorialVideo(['title_id' => 'Cara Transaksi', 'slug' => 'cara-transaksi']);
+    tutorialVideo(['title_id' => 'Cara Transaksi', 'slug' => 'k3f9a2-cara-transaksi']);
     app(ApiJsonCacheService::class)->refreshTutorialVideo();
 
-    $this->getJson('/api/v1/video-tutorial/cara-transaksi', apiKeyHeaders())
-        ->assertSuccessful()->assertJsonPath('data.slug', 'cara-transaksi')->assertJsonPath('data.title_id', 'Cara Transaksi');
+    $this->getJson('/api/v1/video-tutorial/k3f9a2-cara-transaksi', apiKeyHeaders())
+        ->assertSuccessful()->assertJsonPath('data.slug', 'k3f9a2-cara-transaksi')->assertJsonPath('data.title_id', 'Cara Transaksi');
 
     $this->getJson('/api/v1/video-tutorial/tidak-ada', apiKeyHeaders())->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND')->assertJsonPath('error.message', 'Video tutorial tidak ditemukan.');
 });
