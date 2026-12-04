@@ -932,7 +932,10 @@ class ApiJsonCacheService
 
     private function directory(): string
     {
-        return storage_path('app/api-json-cache');
+        // Test memakai folder sendiri supaya tidak menimpa cache server dev.
+        return app()->runningUnitTests()
+            ? storage_path('framework/testing/api-json-cache')
+            : storage_path('app/api-json-cache');
     }
 
     private function path(string $key): string
