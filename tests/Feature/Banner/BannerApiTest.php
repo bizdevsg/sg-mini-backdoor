@@ -73,6 +73,30 @@ test('regular and mini micro banner APIs isolate lists and details', function ()
         ->assertSuccessful()->assertJsonPath('data.id', $regular->id);
 });
 
+test('banner promo api returns only the slim mini micro fields with origin url', function () {
+    $mini = Banner::factory()->create(['type' => Banner::TYPE_MINI_MICRO, 'is_active' => true]);
+    Banner::factory()->create(['type' => Banner::TYPE_REGULAR, 'is_active' => true]);
+    Banner::factory()->create(['type' => Banner::TYPE_MINI_MICRO, 'is_active' => false]);
+
+    app(ApiJsonCacheService::class)->refreshBanner();
+
+    $expected = [
+        'type' => Banner::TYPE_MINI_MICRO,
+        'title' => $mini->title,
+        'slug' => $mini->slug,
+        'image' => $mini->image,
+        'image_url' => $mini->image_url,
+        'origin_url' => 'https://sg-berjangka.com/id/promo/'.$mini->slug,
+    ];
+
+    $this->getJson('/api/v1/banner-promo', apiKeyHeaders())
+        ->assertSuccessful()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0', $expected);
+
+    $this->getJson('/api/v1/banner-promo/'.$mini->slug, apiKeyHeaders())->assertNotFound();
+});
+
 test('the follow-up migration moves existing regular banners to mini micro', function () {
     $banner = Banner::factory()->create(['type' => Banner::TYPE_REGULAR]);
     $migration = require database_path('migrations/2026_11_10_000002_move_existing_banners_to_mini_micro.php');

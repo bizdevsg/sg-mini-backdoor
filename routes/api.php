@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\BannerApiController;
+use App\Http\Controllers\Api\BannerPromoApiController;
 use App\Http\Controllers\Api\BeritaApiController;
 use App\Http\Controllers\Api\BeritaCategoryApiController;
 use App\Http\Controllers\Api\BrochureEventApiController;
@@ -60,6 +61,10 @@ Route::prefix('v1')->middleware(['api.activity.log', 'api.settings', 'api.key'])
     Route::prefix('banner')->group(function () {
         Route::get('/', [BannerApiController::class, 'index'])->defaults('bannerType', 'mini_micro');
         Route::get('/{slug}', [BannerApiController::class, 'show'])->defaults('bannerType', 'mini_micro');
+    });
+
+    Route::prefix('banner-promo')->group(function () {
+        Route::get('/', [BannerPromoApiController::class, 'index']);
     });
 
     Route::prefix('banner-reguler')->group(function () {
