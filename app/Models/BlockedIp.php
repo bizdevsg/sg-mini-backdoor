@@ -13,8 +13,6 @@ class BlockedIp extends Model
 {
     public const SOURCE_MANUAL = 'manual';
 
-    public const SOURCE_AUTO = 'auto';
-
     private const CACHE_KEY = 'blocked-ips:active';
 
     private const CACHE_TTL_SECONDS = 60;

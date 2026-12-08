@@ -15,8 +15,7 @@
                 <div>
                     <h1 class="text-2xl font-semibold tracking-[-0.04em] text-ivory lg:text-3xl">Blacklist IP</h1>
                     <p class="mt-2 max-w-xl text-sm leading-6 text-smoke">
-                        IP di daftar ini ditolak (403) di semua endpoint API. IP yang berulang kali salah API key
-                        masuk otomatis dan bisa dihapus dari sini.
+                IP di daftar ini ditolak (403) di semua endpoint API. Daftar dikelola manual oleh superadmin.
                     </p>
                 </div>
             </div>
@@ -26,10 +25,6 @@
             <div class="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
                 <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-red-600/80">IP aktif diblokir</p>
                 <p class="mt-0.5 text-2xl font-semibold text-ivory">{{ $activeCount }}</p>
-            </div>
-            <div class="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700/80">Diblokir otomatis</p>
-                <p class="mt-0.5 text-2xl font-semibold text-ivory">{{ $autoCount }}</p>
             </div>
         </div>
 
@@ -116,7 +111,7 @@
                                         {{ $blockedIp->ip_address }}</td>
                                     <td class="px-4 py-4 text-xs text-champagne/90">{{ $blockedIp->reason ?? '-' }}</td>
                                     <td class="px-4 py-4 text-xs text-smoke">
-                                        {{ $blockedIp->source === 'auto' ? 'Otomatis' : 'Manual' }}
+                                        Manual
                                         @if ($blockedIp->creator)
                                             <span class="block text-[10px] text-smoke/60">oleh
                                                 {{ $blockedIp->creator->name }}</span>

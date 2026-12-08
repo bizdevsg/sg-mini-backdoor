@@ -30,7 +30,6 @@ class BlockedIpController extends Controller
         return view('blacklist-ip.index', [
             'blockedIps' => $blockedIps,
             'activeCount' => BlockedIp::query()->active()->count(),
-            'autoCount' => BlockedIp::query()->active()->where('source', BlockedIp::SOURCE_AUTO)->count(),
         ]);
     }
 

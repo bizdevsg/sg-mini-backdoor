@@ -90,20 +90,3 @@ test('expired blacklist entry no longer blocks the ip', function () {
     $this->getJson('/api/v1/banner', apiKeyHeaders(['X-Client-Type' => 'mobile-app']))
         ->assertSuccessful();
 });
-
-test('ip is auto blacklisted after repeated lockouts', function () {
-    config()->set('api-auth.key_hash', hash('sha256', 'valid-api-key'));
-    config()->set('api-auth.max_failed_attempts', 2);
-    config()->set('api-auth.auto_blacklist_after_lockouts', 1);
-
-    foreach (range(1, 2) as $attempt) {
-        $this->getJson('/api/v1/banner', ['X-API-Key' => 'wrong-key', 'X-Client-Type' => 'mobile-app'])
-            ->assertForbidden();
-    }
-
-    $entry = \App\Models\BlockedIp::query()->where('ip_address', '127.0.0.1')->first();
-
-    expect($entry)->not->toBeNull()
-        ->and($entry->source)->toBe('auto')
-        ->and($entry->expires_at)->not->toBeNull();
-});

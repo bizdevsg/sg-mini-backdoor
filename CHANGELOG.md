@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Mendaftarkan modul API Video YouTube, Video Tutorial, Banner Promo, Banner Reguler, dan Glosarium di katalog System Logs sehingga tidak lagi terbaca Unknown pada log API baru; log lama tetap tersimpan dengan subject Unknown.
 - Memperjelas pesan validasi dan petunjuk pilihan notifikasi breaking news UAT agar penyebab error dan kebutuhan mencentang breaking news mudah diketahui.
 - Memperbaiki error 500 pada API Video TikTok akibat import Storage ganda serta menghapus deklarasi duplikat terkait upload.
 - Mengirim notifikasi manual dan kirim ulang secara langsung tanpa worker antrean, sehingga admin segera melihat hasil pengiriman di riwayat.
@@ -27,6 +28,11 @@
 - Mengabaikan folder koleksi Bruno dan Postman yang belum dilacak Git agar koleksi lokal tidak ikut ditambahkan ke repository.
 
 ### Added
+- Menambahkan pembatasan percobaan API key salah per IP: setelah batas tercapai (default 10 kali), IP diblokir sementara selama 5 menit dengan respons `429 TOO_MANY_REQUESTS` dan header `Retry-After`; key yang benar pun ditolak selama blokir, dan batasnya dapat diatur lewat `API_KEY_MAX_FAILED_ATTEMPTS` dan `API_KEY_LOCKOUT_SECONDS`.
+- Menambahkan sistem blacklist IP manual untuk API ber-key: IP yang terblokir ditolak `403` sebelum cek origin dan API key, dengan tabel `blocked_ips`, middleware `api.blacklist`, dan pembersihan cache otomatis saat data berubah.
+- Menambahkan menu superadmin Blacklist IP di grup Monitoring Log untuk melihat, mencari, menambah (dengan alasan dan durasi opsional), dan menghapus IP yang diblokir, lengkap dengan pengujian Pest.
+- Menambahkan dokumentasi `docs/api-key-throttle-dan-blacklist.md` yang menjelaskan alur, konfigurasi, langkah deploy, dan cara pengujian throttle serta blacklist.
+- Menambahkan pengujian yang memastikan setiap route API ber-log terdaftar di katalog modul System Logs agar tidak tampil sebagai Unknown.
 - Menambahkan menu Video Tutorial untuk superadmin dengan upload MP4, judul dan deskripsi bahasa Indonesia dan Inggris, serta pengelolaan video.
 - Menyiapkan migration lanjutan untuk mengubah title_id Glosarium lama menjadi title dan menghapus kolom title_en, agar database lama mengikuti form baru.
 - Menambahkan menu Glosarium dengan satu judul, deskripsi bahasa Indonesia dan Inggris, serta slug otomatis dari judul.
