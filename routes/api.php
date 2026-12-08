@@ -40,7 +40,7 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:brochure-videos');
 });
 
-Route::prefix('v1')->middleware(['api.activity.log', 'api.settings', 'api.key'])->group(function () {
+Route::prefix('v1')->middleware(['api.activity.log', 'api.blacklist', 'api.settings', 'api.key'])->group(function () {
     Route::prefix('client-area')->group(function () {
         Route::get('/', [ClientAreaApiController::class, 'show']);
     });

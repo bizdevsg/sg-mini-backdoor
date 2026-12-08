@@ -250,7 +250,7 @@
                 [
                     'label' => 'Monitoring Log',
                     'icon' => 'fa-solid fa-chart-line',
-                    'open' => request()->routeIs('system-logs.*', 'push-notifications.index'),
+                    'open' => request()->routeIs('system-logs.*', 'push-notifications.index', 'blacklist-ip.*'),
                     'children' => [
                         [
                             'label' => 'Login',
@@ -275,6 +275,12 @@
                             'icon' => 'fa-solid fa-bell',
                             'href' => route('push-notifications.index'),
                             'active' => request()->routeIs('push-notifications.index'),
+                        ],
+                        [
+                            'label' => 'Blacklist IP',
+                            'icon' => 'fa-solid fa-ban',
+                            'href' => route('blacklist-ip.index'),
+                            'active' => request()->routeIs('blacklist-ip.*'),
                         ],
                     ],
                 ],

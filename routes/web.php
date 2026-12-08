@@ -3,6 +3,7 @@
 use App\Http\Controllers\ApiDocumentationController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BannerController;
+use App\Http\Controllers\BlockedIpController;
 use App\Http\Controllers\BeritaCategoryController;
 use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\BrochureStatsController;
@@ -265,6 +266,14 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
             Route::post('/', [PushNotificationController::class, 'store'])->name('store');
             Route::post('/tes', [PushNotificationController::class, 'test'])->name('test');
             Route::post('/{pushNotification}/retry', [PushNotificationController::class, 'retry'])->name('retry');
+        });
+    Route::prefix('blacklist-ip')
+        ->name('blacklist-ip.')
+        ->middleware('can:manage-user-management')
+        ->group(function () {
+            Route::get('/', [BlockedIpController::class, 'index'])->name('index');
+            Route::post('/', [BlockedIpController::class, 'store'])->name('store');
+            Route::delete('/{blockedIp}', [BlockedIpController::class, 'destroy'])->name('destroy');
         });
     Route::prefix('system-logs')
         ->name('system-logs.')
