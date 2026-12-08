@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Exceptions\ApiException;
+use App\Support\SystemActivityLogger;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,7 +35,27 @@ class AuthenticateApiWithKey
         }
 
         if ($providedKey === '' || ! hash_equals($configuredKeyHash, hash('sha256', $providedKey))) {
-            RateLimiter::hit($throttleKey, max(1, (int) config('api-auth.lockout_seconds', 300)));
+            $lockoutSeconds = max(1, (int) config('api-auth.lockout_seconds', 300));
+            $failedAttempts = RateLimiter::hit($throttleKey, $lockoutSeconds);
+
+            // Dicatat sekali saat batas tercapai (awal lockout), bukan di setiap request yang ditolak sesudahnya.
+            if ($failedAttempts === $maxAttempts) {
+                $ip = (string) $request->ip();
+
+                app(SystemActivityLogger::class)->log(
+                    category: 'api',
+                    event: 'ip_lockout',
+                    description: "IP {$ip} diblokir sementara karena {$failedAttempts}x API key salah.",
+                    subject: 'keamanan',
+                    request: $request,
+                    context: [
+                        'ip' => $ip,
+                        'failed_attempts' => $failedAttempts,
+                        'lockout_seconds' => $lockoutSeconds,
+                        'path' => '/'.$request->path(),
+                    ],
+                );
+            }
 
             throw new ApiException(403, 'FORBIDDEN', 'API key tidak valid.');
         }

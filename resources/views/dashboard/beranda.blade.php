@@ -22,6 +22,7 @@
             'signalCount' => $signalCount,
             'beritaCount' => $beritaCount,
             'recentProducts' => $recentProducts,
+            'securityAlert' => $securityAlert,
         ])
     @elseif ($user?->isAdminHost())
         @include('dashboard.partials.admin-host', [

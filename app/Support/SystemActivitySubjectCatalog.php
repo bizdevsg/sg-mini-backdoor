@@ -31,6 +31,7 @@ class SystemActivitySubjectCatalog
             'video-youtube' => 'Video YouTube',
             'video-tutorial' => 'Video Tutorial',
             'massages' => 'Massages',
+            'keamanan' => 'Keamanan',
             'unknown' => 'Unknown',
         ];
     }

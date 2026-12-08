@@ -30,6 +30,8 @@
 ### Added
 - Menambahkan pembatasan percobaan API key salah per IP: setelah batas tercapai (default 10 kali), IP diblokir sementara selama 5 menit dengan respons `429 TOO_MANY_REQUESTS` dan header `Retry-After`; key yang benar pun ditolak selama blokir, dan batasnya dapat diatur lewat `API_KEY_MAX_FAILED_ATTEMPTS` dan `API_KEY_LOCKOUT_SECONDS`.
 - Menambahkan sistem blacklist IP manual untuk API ber-key: IP yang terblokir ditolak `403` sebelum cek origin dan API key, dengan tabel `blocked_ips`, middleware `api.blacklist`, dan pembersihan cache otomatis saat data berubah.
+- Menambahkan event log `ip_lockout` (modul Keamanan di System Logs) yang dicatat sekali saat IP kena blokir sementara karena API key salah berulang, berisi IP, jumlah percobaan, dan path.
+- Menambahkan kartu peringatan keamanan di dashboard superadmin yang menampilkan jumlah IP yang kena lockout dalam 24 jam terakhir, 5 IP terbaru, tautan ke log dan Blacklist IP, serta tombol Blokir permanen langsung dari dashboard.
 - Menambahkan menu superadmin Blacklist IP di grup Monitoring Log untuk melihat, mencari, menambah (dengan alasan dan durasi opsional), dan menghapus IP yang diblokir, lengkap dengan pengujian Pest.
 - Menambahkan dokumentasi `docs/api-key-throttle-dan-blacklist.md` yang menjelaskan alur, konfigurasi, langkah deploy, dan cara pengujian throttle serta blacklist.
 - Menambahkan pengujian yang memastikan setiap route API ber-log terdaftar di katalog modul System Logs agar tidak tampil sebagai Unknown.

@@ -90,3 +90,19 @@ test('expired blacklist entry no longer blocks the ip', function () {
     $this->getJson('/api/v1/banner', apiKeyHeaders(['X-Client-Type' => 'mobile-app']))
         ->assertSuccessful();
 });
+
+test('a lockout is logged once with the ip_lockout event', function () {
+    config()->set('api-auth.key_hash', hash('sha256', 'valid-api-key'));
+    config()->set('api-auth.max_failed_attempts', 2);
+
+    foreach (range(1, 4) as $attempt) {
+        $this->getJson('/api/v1/banner', ['X-API-Key' => 'wrong-key', 'X-Client-Type' => 'mobile-app']);
+    }
+
+    $lockouts = \App\Models\SystemActivityLog::query()->where('event', 'ip_lockout')->get();
+
+    expect($lockouts)->toHaveCount(1)
+        ->and($lockouts->first()->subject)->toBe('keamanan')
+        ->and($lockouts->first()->ip_address)->toBe('127.0.0.1')
+        ->and($lockouts->first()->context['failed_attempts'])->toBe(2);
+});
