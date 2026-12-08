@@ -33,3 +33,5 @@ Dockerfile
 compose.yaml
 .dockerignore
 /storage/framework/lsp-*.php
+# Dokumentasi internal tidak ikut ke repository
+/docs/
