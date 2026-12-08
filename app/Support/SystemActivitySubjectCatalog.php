@@ -12,8 +12,11 @@ class SystemActivitySubjectCatalog
         return [
             'client-area' => 'System Settings',
             'banner' => 'Banner',
+            'banner-promo' => 'Banner Promo',
+            'banner-reguler' => 'Banner Reguler',
             'produk' => 'Produk',
             'pengumuman' => 'Pengumuman',
+            'glosarium' => 'Glosarium',
             'ebook' => 'Ebook',
             'signal' => 'Signal',
             'berita' => 'Berita',
@@ -25,6 +28,8 @@ class SystemActivitySubjectCatalog
             'privacy-policy' => 'Kebijakan Privasi',
             'tradingview-symbol' => 'Kode TradingView',
             'video-tiktok' => 'Video TikTok',
+            'video-youtube' => 'Video YouTube',
+            'video-tutorial' => 'Video Tutorial',
             'massages' => 'Massages',
             'unknown' => 'Unknown',
         ];
