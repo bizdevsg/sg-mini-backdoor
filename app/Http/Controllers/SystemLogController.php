@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SystemActivityLog;
 use App\Support\SystemActivitySubjectCatalog;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 
 class SystemLogController extends Controller
@@ -67,11 +68,14 @@ class SystemLogController extends Controller
         }
 
         if ($dateFrom !== '') {
-            $logsQuery->whereDate('created_at', '>=', $dateFrom);
+            $logsQuery->where('created_at', '>=', Carbon::parse($dateFrom)->startOfMinute());
         }
 
         if ($dateTo !== '') {
-            $logsQuery->whereDate('created_at', '<=', $dateTo);
+            $to = Carbon::parse($dateTo);
+
+            // Tanpa jam (hanya tanggal) = sampai akhir hari; dengan jam = sampai akhir menit itu.
+            $logsQuery->where('created_at', '<=', strlen($dateTo) > 10 ? $to->endOfMinute() : $to->endOfDay());
         }
 
         $eventOptions = SystemActivityLog::query()

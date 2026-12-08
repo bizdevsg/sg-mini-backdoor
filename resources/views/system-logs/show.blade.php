@@ -121,12 +121,12 @@
 
                         <label class="flex items-center gap-1 text-neutral-600">
                             --since
-                            <input type="date" name="date_from" value="{{ $dateFrom }}"
+                            <input type="datetime-local" name="date_from" value="{{ $dateFrom }}"
                                 class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 [color-scheme:dark] focus:border-yellow-500 focus:outline-none">
                         </label>
                         <label class="flex items-center gap-1 text-neutral-600">
                             --until
-                            <input type="date" name="date_to" value="{{ $dateTo }}"
+                            <input type="datetime-local" name="date_to" value="{{ $dateTo }}"
                                 class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 [color-scheme:dark] focus:border-yellow-500 focus:outline-none">
                         </label>
 

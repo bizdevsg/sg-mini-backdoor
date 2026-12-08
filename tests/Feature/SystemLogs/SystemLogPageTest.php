@@ -196,3 +196,27 @@ test('superadmin can filter logs by search keyword, event and date range', funct
     $this->actingAs($user)->get($route(['date_from' => '2026-02-01', 'date_to' => '2026-01-01']))
         ->assertSessionHasErrors('date_to');
 });
+
+test('superadmin can filter logs by time range within a day', function () {
+    $user = User::factory()->superadmin()->create();
+
+    foreach (['08:00:00' => 'Log pagi.', '15:00:00' => 'Log sore.'] as $time => $description) {
+        SystemActivityLog::query()->create([
+            'user_id' => $user->id,
+            'category' => 'data',
+            'subject' => 'banner',
+            'event' => 'data_update',
+            'description' => $description,
+        ])->forceFill(['created_at' => "2026-01-10 {$time}"])->save();
+    }
+
+    $this->actingAs($user)
+        ->get(route('system-logs.show', [
+            'category' => 'data',
+            'date_from' => '2026-01-10T07:00',
+            'date_to' => '2026-01-10T12:00',
+        ]))
+        ->assertSuccessful()
+        ->assertSee('Log pagi.')
+        ->assertDontSee('Log sore.');
+});
