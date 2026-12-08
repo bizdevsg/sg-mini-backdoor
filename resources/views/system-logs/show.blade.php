@@ -68,7 +68,15 @@
                         @if (in_array($activeCategory, ['api', 'data'], true))
                             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                                 <span class="shrink-0 font-bold text-neutral-600">--grep-module:</span>
-                                <a href="{{ route('system-logs.show', ['category' => $activeCategory]) }}"
+                                @php
+                                    $keptFilters = array_filter([
+                                        'q' => $search,
+                                        'event' => $activeEvent,
+                                        'date_from' => $dateFrom,
+                                        'date_to' => $dateTo,
+                                    ]);
+                                @endphp
+                                <a href="{{ route('system-logs.show', ['category' => $activeCategory] + $keptFilters) }}"
                                     class="inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-all active:scale-95 {{ $activeModule === '' ? 'border-sky-500/40 bg-sky-500/10 font-bold text-sky-300' : 'border-neutral-800 text-neutral-500 hover:border-neutral-700 hover:text-neutral-300' }}">
                                     *all
                                 </a>
@@ -77,7 +85,7 @@
                                         $moduleCount = (int) ($moduleCounts[$module] ?? 0);
                                     @endphp
                                     @if ($moduleCount > 0)
-                                        <a href="{{ route('system-logs.show', ['category' => $activeCategory, 'module' => $module]) }}"
+                                        <a href="{{ route('system-logs.show', ['category' => $activeCategory, 'module' => $module] + $keptFilters) }}"
                                             class="inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-all active:scale-95 {{ $activeModule === $module ? 'border-sky-500/40 bg-sky-500/10 font-bold text-sky-300' : 'border-neutral-800 text-neutral-500 hover:border-neutral-700 hover:text-neutral-300' }}">
                                             {{ $label }}
                                             <span class="text-[9px] text-neutral-700">({{ $moduleCount }})</span>
@@ -88,12 +96,56 @@
                         @endif
                     </div>
 
-                    <div
-                        class="flex items-center gap-2 rounded border border-zinc-700 px-2 py-1 text-sm focus-within:border-yellow-500">
-                        <i class="fa-solid fa-magnifying-glass text-xs text-yellow-500/50"></i>
-                        <input type="text" id="terminal-filter-input" placeholder='Cari baris log "..."'
-                            class="min-w-0 flex-1 bg-transparent text-[#febc2e] placeholder-neutral-700 caret-[#28c840] focus:outline-none">
-                    </div>
+                    <form method="GET" action="{{ route('system-logs.show', ['category' => $activeCategory]) }}"
+                        class="flex flex-wrap items-center gap-2 text-[11px]">
+                        @if ($activeModule !== '')
+                            <input type="hidden" name="module" value="{{ $activeModule }}">
+                        @endif
+
+                        <div
+                            class="flex items-center gap-2 rounded border border-zinc-700 px-2 py-1 focus-within:border-yellow-500">
+                            <i class="fa-solid fa-magnifying-glass text-xs text-yellow-500/50"></i>
+                            <input type="text" name="q" value="{{ $search }}" maxlength="100"
+                                placeholder="Cari deskripsi, user, IP..."
+                                class="w-44 min-w-0 bg-transparent text-[#febc2e] placeholder-neutral-700 caret-[#28c840] focus:outline-none">
+                        </div>
+
+                        <select name="event"
+                            class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 focus:border-yellow-500 focus:outline-none">
+                            <option value="">--event: semua</option>
+                            @foreach ($eventOptions as $eventOption)
+                                <option value="{{ $eventOption }}" @selected($activeEvent === $eventOption)>
+                                    {{ $eventOption }}</option>
+                            @endforeach
+                        </select>
+
+                        <label class="flex items-center gap-1 text-neutral-600">
+                            --since
+                            <input type="date" name="date_from" value="{{ $dateFrom }}"
+                                class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 [color-scheme:dark] focus:border-yellow-500 focus:outline-none">
+                        </label>
+                        <label class="flex items-center gap-1 text-neutral-600">
+                            --until
+                            <input type="date" name="date_to" value="{{ $dateTo }}"
+                                class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 [color-scheme:dark] focus:border-yellow-500 focus:outline-none">
+                        </label>
+
+                        <button type="submit"
+                            class="cursor-pointer rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 font-bold text-sky-300 transition-all hover:bg-sky-500/20 active:scale-95">
+                            Filter
+                        </button>
+
+                        @if ($search !== '' || $activeEvent !== '' || $dateFrom !== '' || $dateTo !== '')
+                            <a href="{{ route('system-logs.show', array_filter(['category' => $activeCategory, 'module' => $activeModule])) }}"
+                                class="rounded border border-neutral-800 px-2.5 py-1 text-neutral-500 transition-all hover:border-neutral-700 hover:text-neutral-300 active:scale-95">
+                                Reset
+                            </a>
+                        @endif
+                    </form>
+
+                    @if ($errors->any())
+                        <p class="text-[11px] text-[#ff5f57]">{{ $errors->first() }}</p>
+                    @endif
                 </div>
             </div>
 
@@ -404,20 +456,6 @@
             }
 
             document.addEventListener('DOMContentLoaded', () => {
-                const filterInput = document.getElementById('terminal-filter-input');
-                const container = document.getElementById('log-list-container');
-
-                if (filterInput && container) {
-                    filterInput.addEventListener('input', (event) => {
-                        const query = event.target.value.toLowerCase().trim();
-
-                        container.querySelectorAll('.log-entry-row').forEach((row) => {
-                            row.style.display = !query || row.textContent.toLowerCase().includes(
-                                query) ? '' : 'none';
-                        });
-                    });
-                }
-
                 const copyBtn = document.getElementById('btn-copy-terminal');
                 const copyText = document.getElementById('copy-terminal-text');
 

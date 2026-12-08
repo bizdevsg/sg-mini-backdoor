@@ -36,6 +36,52 @@ class SystemLogController extends Controller
             $logsQuery->where('subject', $activeModule);
         }
 
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'event' => ['nullable', 'string', 'max:100'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $search = trim((string) ($filters['q'] ?? ''));
+        $activeEvent = (string) ($filters['event'] ?? '');
+        $dateFrom = (string) ($filters['date_from'] ?? '');
+        $dateTo = (string) ($filters['date_to'] ?? '');
+
+        if ($search !== '') {
+            $like = '%'.addcslashes($search, '\\%_').'%';
+
+            $logsQuery->where(function ($query) use ($like) {
+                $query->where('description', 'like', $like)
+                    ->orWhere('event', 'like', $like)
+                    ->orWhere('ip_address', 'like', $like)
+                    ->orWhereHas('user', function ($userQuery) use ($like) {
+                        $userQuery->where('name', 'like', $like)
+                            ->orWhere('email', 'like', $like);
+                    });
+            });
+        }
+
+        if ($activeEvent !== '') {
+            $logsQuery->where('event', $activeEvent);
+        }
+
+        if ($dateFrom !== '') {
+            $logsQuery->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        if ($dateTo !== '') {
+            $logsQuery->whereDate('created_at', '<=', $dateTo);
+        }
+
+        $eventOptions = SystemActivityLog::query()
+            ->where('category', $category)
+            ->whereNotNull('event')
+            ->distinct()
+            ->orderBy('event')
+            ->pluck('event')
+            ->all();
+
         $logs = $logsQuery->paginate(20)->withQueryString();
 
         $categoryMeta = [
@@ -78,6 +124,11 @@ class SystemLogController extends Controller
         return view('system-logs.show', [
             'activeCategory' => $category,
             'activeModule' => $activeModule,
+            'search' => $search,
+            'activeEvent' => $activeEvent,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'eventOptions' => $eventOptions,
             'activeMeta' => $categoryMeta[$category],
             'categoryMeta' => $categoryMeta,
             'counts' => $counts,

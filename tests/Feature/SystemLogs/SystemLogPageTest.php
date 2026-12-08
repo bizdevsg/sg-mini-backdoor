@@ -151,3 +151,48 @@ test('superadmin can filter data logs by module category', function () {
         ->assertSee('/banner')
         ->assertDontSee('/user-management/1');
 });
+
+test('superadmin can filter logs by search keyword, event and date range', function () {
+    $user = User::factory()->superadmin()->create(['name' => 'Budi Tester']);
+
+    $old = SystemActivityLog::query()->create([
+        'user_id' => $user->id,
+        'category' => 'data',
+        'subject' => 'banner',
+        'event' => 'data_create',
+        'description' => 'Log lama tambah banner.',
+        'ip_address' => '10.0.0.1',
+    ]);
+    $old->forceFill(['created_at' => '2026-01-10 08:00:00'])->save();
+
+    SystemActivityLog::query()->create([
+        'user_id' => null,
+        'category' => 'data',
+        'subject' => 'banner',
+        'event' => 'data_delete',
+        'description' => 'Log baru hapus banner.',
+        'ip_address' => '10.0.0.2',
+    ]);
+
+    $route = fn (array $query) => route('system-logs.show', ['category' => 'data'] + $query);
+
+    $this->actingAs($user)->get($route(['q' => 'Budi']))
+        ->assertSuccessful()
+        ->assertSee('Log lama tambah banner.')
+        ->assertDontSee('Log baru hapus banner.');
+
+    $this->actingAs($user)->get($route(['q' => '10.0.0.2']))
+        ->assertSee('Log baru hapus banner.')
+        ->assertDontSee('Log lama tambah banner.');
+
+    $this->actingAs($user)->get($route(['event' => 'data_delete']))
+        ->assertSee('Log baru hapus banner.')
+        ->assertDontSee('Log lama tambah banner.');
+
+    $this->actingAs($user)->get($route(['date_from' => '2026-01-01', 'date_to' => '2026-01-31']))
+        ->assertSee('Log lama tambah banner.')
+        ->assertDontSee('Log baru hapus banner.');
+
+    $this->actingAs($user)->get($route(['date_from' => '2026-02-01', 'date_to' => '2026-01-01']))
+        ->assertSessionHasErrors('date_to');
+});
