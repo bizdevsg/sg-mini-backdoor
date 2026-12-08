@@ -42,12 +42,16 @@ class SystemLogController extends Controller
             'event' => ['nullable', 'string', 'max:100'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'status' => ['nullable', 'regex:/^([2-5]xx|[1-5]\d{2})$/'],
         ]);
 
         $search = trim((string) ($filters['q'] ?? ''));
         $activeEvent = (string) ($filters['event'] ?? '');
         $dateFrom = (string) ($filters['date_from'] ?? '');
         $dateTo = (string) ($filters['date_to'] ?? '');
+        $activeStatus = in_array($category, ['api', 'data'], true)
+            ? (string) ($filters['status'] ?? '')
+            : '';
 
         if ($search !== '') {
             $like = '%'.addcslashes($search, '\\%_').'%';
@@ -65,6 +69,17 @@ class SystemLogController extends Controller
 
         if ($activeEvent !== '') {
             $logsQuery->where('event', $activeEvent);
+        }
+
+        if ($activeStatus !== '') {
+            if (str_ends_with($activeStatus, 'xx')) {
+                $base = ((int) $activeStatus[0]) * 100;
+
+                $logsQuery->where('context->status_code', '>=', $base)
+                    ->where('context->status_code', '<', $base + 100);
+            } else {
+                $logsQuery->where('context->status_code', (int) $activeStatus);
+            }
         }
 
         if ($dateFrom !== '') {
@@ -129,6 +144,11 @@ class SystemLogController extends Controller
             'activeCategory' => $category,
             'activeModule' => $activeModule,
             'search' => $search,
+            'activeStatus' => $activeStatus,
+            'statusOptions' => [
+                'Kelompok' => ['2xx' => '2xx Sukses', '3xx' => '3xx Redirect', '4xx' => '4xx Error klien', '5xx' => '5xx Error server'],
+                'Kode' => ['200' => '200', '201' => '201', '302' => '302', '401' => '401', '403' => '403', '404' => '404', '419' => '419', '422' => '422', '429' => '429', '500' => '500', '503' => '503'],
+            ],
             'activeEvent' => $activeEvent,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,

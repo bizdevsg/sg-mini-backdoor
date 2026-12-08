@@ -220,3 +220,35 @@ test('superadmin can filter logs by time range within a day', function () {
         ->assertSee('Log pagi.')
         ->assertDontSee('Log sore.');
 });
+
+test('superadmin can filter api logs by status code', function () {
+    $user = User::factory()->superadmin()->create();
+
+    foreach ([200 => '/api/v1/ok', 404 => '/api/v1/missing', 500 => '/api/v1/broken'] as $code => $path) {
+        SystemActivityLog::query()->create([
+            'user_id' => $user->id,
+            'category' => 'api',
+            'subject' => 'banner',
+            'event' => 'api_request',
+            'description' => "GET {$path}",
+            'context' => ['module' => 'banner', 'method' => 'GET', 'path' => $path, 'status_code' => $code],
+        ]);
+    }
+
+    $get = fn (string $status) => $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'api', 'status' => $status]));
+
+    $get('404')->assertSuccessful()
+        ->assertSee('/api/v1/missing')
+        ->assertDontSee('/api/v1/ok')
+        ->assertDontSee('/api/v1/broken');
+
+    $get('5xx')->assertSee('/api/v1/broken')
+        ->assertDontSee('/api/v1/missing')
+        ->assertDontSee('/api/v1/ok');
+
+    $get('4xx')->assertSee('/api/v1/missing')
+        ->assertDontSee('/api/v1/broken');
+
+    $get('abc')->assertSessionHasErrors('status');
+});

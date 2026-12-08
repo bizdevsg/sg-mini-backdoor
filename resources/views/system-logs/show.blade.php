@@ -72,6 +72,7 @@
                                     $keptFilters = array_filter([
                                         'q' => $search,
                                         'event' => $activeEvent,
+                                        'status' => $activeStatus,
                                         'date_from' => $dateFrom,
                                         'date_to' => $dateTo,
                                     ]);
@@ -119,6 +120,21 @@
                             @endforeach
                         </select>
 
+                        @if (in_array($activeCategory, ['api', 'data'], true))
+                            <select name="status"
+                                class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 focus:border-yellow-500 focus:outline-none">
+                                <option value="">--status: semua</option>
+                                @foreach ($statusOptions as $group => $options)
+                                    <optgroup label="{{ $group }}">
+                                        @foreach ($options as $value => $label)
+                                            <option value="{{ $value }}" @selected($activeStatus === (string) $value)>
+                                                {{ $label }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        @endif
+
                         <label class="flex items-center gap-1 text-neutral-600">
                             --since
                             <input type="datetime-local" name="date_from" value="{{ $dateFrom }}"
@@ -135,7 +151,7 @@
                             Filter
                         </button>
 
-                        @if ($search !== '' || $activeEvent !== '' || $dateFrom !== '' || $dateTo !== '')
+                        @if ($search !== '' || $activeEvent !== '' || $activeStatus !== '' || $dateFrom !== '' || $dateTo !== '')
                             <a href="{{ route('system-logs.show', array_filter(['category' => $activeCategory, 'module' => $activeModule])) }}"
                                 class="rounded border border-neutral-800 px-2.5 py-1 text-neutral-500 transition-all hover:border-neutral-700 hover:text-neutral-300 active:scale-95">
                                 Reset
