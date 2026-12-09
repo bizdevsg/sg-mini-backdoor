@@ -212,12 +212,12 @@ class SystemActivityLogQuery
 
     /**
      * Rincian hasil (sukses/warning/error) per nilai field, terbanyak lebih dulu.
-     * Field user_name yang kosong dihitung sebagai "system".
+     * Field user_name yang kosong dihitung sebagai "system". Tanpa $limit, semua nilai dikembalikan.
      *
      * @param  list<string>  $fields
      * @return array<string, array<string, array{total: int, success: int, warning: int, error: int}>>
      */
-    public function breakdown(array $fields, int $limit = 8): array
+    public function breakdown(array $fields, ?int $limit = null): array
     {
         $result = array_fill_keys($fields, []);
 
@@ -244,7 +244,7 @@ class SystemActivityLogQuery
 
         foreach ($result as &$rows) {
             uasort($rows, fn (array $a, array $b) => $b['total'] <=> $a['total']);
-            $rows = array_slice($rows, 0, $limit, true);
+            $rows = $limit === null ? $rows : array_slice($rows, 0, $limit, true);
         }
 
         return $result;

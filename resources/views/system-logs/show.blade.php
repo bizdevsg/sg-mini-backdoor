@@ -623,10 +623,21 @@
                         @endphp
                         <div data-top-panel="{{ $tabKey }}" class="{{ $loop->first ? '' : 'hidden' }}">
                             <div
-                                class="flex items-center justify-between border-b border-black/8 pb-2 pt-2 text-[11px] text-smoke/70">
-                                <span>{{ $tabLabel }}</span>
-                                <span>Jumlah log <i class="fa-solid fa-arrow-down text-[9px]"></i></span>
+                                class="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 pb-2 pt-2 text-[11px] text-smoke/70">
+                                <span>
+                                    {{ $tabLabel }} &middot;
+                                    <span class="font-semibold text-ivory">{{ number_format($topTotals[$tabKey] ?? 0) }}</span> unik
+                                    @if (($topTotals[$tabKey] ?? 0) > $topLimit)
+                                        (menampilkan {{ $topLimit }} teratas)
+                                    @endif
+                                </span>
+                                <span class="flex items-center gap-3">
+                                    <input type="search" data-top-filter placeholder="Cari {{ strtolower($tabLabel) }}..."
+                                        class="w-40 rounded border border-black/10 bg-white px-2 py-1 text-[11px] text-ivory placeholder:text-smoke/40 focus:border-sky-500/50 focus:outline-none">
+                                    <span>Jumlah log <i class="fa-solid fa-arrow-down text-[9px]"></i></span>
+                                </span>
                             </div>
+                            <div class="max-h-[34rem] overflow-y-auto pr-1" data-top-list>
                             @forelse ($rows as $label => $row)
                                 @php
                                     $rate = $row['total'] > 0 ? round($row['success'] / $row['total'] * 100) : 0;
@@ -636,7 +647,7 @@
                                         default => 'bg-red-500/12 text-red-700',
                                     };
                                 @endphp
-                                <div class="border-b border-black/5 py-2.5">
+                                <div class="border-b border-black/5 py-2.5" data-top-row data-label="{{ strtolower($tabKey === 'module' ? ($moduleMeta[$label] ?? $label) : $label) }}">
                                     <div class="flex items-center gap-3">
                                         <i class="fa-regular fa-rectangle-list text-sky-600"></i>
                                         <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-ivory"
@@ -669,6 +680,7 @@
                             @empty
                                 <p class="py-6 text-center text-xs text-smoke/60">Belum ada data.</p>
                             @endforelse
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -733,6 +745,16 @@
 
                 navigator.clipboard?.writeText(text);
             }
+
+            document.querySelectorAll('[data-top-filter]').forEach((input) => {
+                input.addEventListener('input', () => {
+                    const term = input.value.trim().toLowerCase();
+
+                    input.closest('[data-top-panel]').querySelectorAll('[data-top-row]').forEach((row) => {
+                        row.classList.toggle('hidden', term !== '' && !row.dataset.label.includes(term));
+                    });
+                });
+            });
 
             document.querySelectorAll('[data-top-tab]').forEach((tab) => {
                 tab.addEventListener('click', () => {

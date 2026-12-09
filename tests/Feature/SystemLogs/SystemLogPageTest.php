@@ -374,3 +374,22 @@ test('system log top panel breaks each item down by success, 4xx and error', fun
         ->assertSeeText('system')
         ->assertSeeText('% sukses');
 });
+
+test('system log top panel lists every ip, not just the first few', function () {
+    $user = User::factory()->superadmin()->create();
+
+    foreach (range(1, 12) as $n) {
+        SystemActivityLog::create([
+            'category' => 'api', 'subject' => 'banner', 'event' => 'api_request', 'description' => 'GET x',
+            'ip_address' => "198.51.100.{$n}", 'context' => ['status_code' => 200],
+        ]);
+    }
+
+    $response = $this->actingAs($user)->get(route('system-logs.show', ['category' => 'api']));
+
+    $response->assertSuccessful()->assertSeeText('12 unik');
+
+    foreach (range(1, 12) as $n) {
+        $response->assertSee('data-label="198.51.100.' . $n . '"', false);
+    }
+});

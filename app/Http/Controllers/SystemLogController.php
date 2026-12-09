@@ -116,12 +116,16 @@ class SystemLogController extends Controller
         $breakdown = $window(SystemActivityLog::query()->where('category', $category))
             ->breakdown(['event', 'ip_address', 'user_name', 'subject']);
 
+        // Semua nilai ditampilkan (daftar bisa di-scroll); dibatasi 500 baris per tab agar halaman tetap ringan.
+        $topLimit = 500;
         $top = [
             'event' => $breakdown['event'],
             'ip' => $breakdown['ip_address'],
             'user' => $breakdown['user_name'],
             'module' => $breakdown['subject'],
         ];
+        $topTotals = array_map('count', $top);
+        $top = array_map(fn (array $rows) => array_slice($rows, 0, $topLimit, true), $top);
 
         $stats = [
             'total' => array_sum($facets['event']),
@@ -183,6 +187,8 @@ class SystemLogController extends Controller
             ],
             'activeEvent' => $activeEvent,
             'top' => $top,
+            'topTotals' => $topTotals,
+            'topLimit' => $topLimit,
             'stats' => $stats,
             'histogram' => (clone $logsQuery)->histogram($histFrom, $histTo),
             'histFrom' => $histFrom,
