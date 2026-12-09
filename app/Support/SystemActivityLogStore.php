@@ -32,17 +32,37 @@ class SystemActivityLogStore
      */
     public function append(array $record): void
     {
-        $directory = $this->categoryPath((string) $record['category']);
+        $this->appendMany([$record]);
+    }
 
-        if (! is_dir($directory) && ! @mkdir($directory, 0775, true) && ! is_dir($directory)) {
-            throw new \RuntimeException("Folder log tidak bisa dibuat: {$directory}");
+    /**
+     * Tulis banyak record sekaligus: satu operasi tulis per file harian
+     * (jauh lebih cepat daripada satu tulis per baris saat impor data besar).
+     *
+     * @param  list<array<string, mixed>>  $records  tiap record berisi category dan created_at (ISO 8601)
+     */
+    public function appendMany(array $records): void
+    {
+        $buffers = [];
+
+        foreach ($records as $record) {
+            $directory = $this->categoryPath((string) $record['category']);
+            $path = $directory.DIRECTORY_SEPARATOR.Carbon::parse($record['created_at'])->toDateString().'.log';
+
+            $buffers[$path] = ($buffers[$path] ?? '')
+                .json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL;
         }
 
-        $date = Carbon::parse($record['created_at'])->toDateString();
-        $line = json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        foreach ($buffers as $path => $contents) {
+            $directory = dirname($path);
 
-        if (file_put_contents($directory.DIRECTORY_SEPARATOR.$date.'.log', $line.PHP_EOL, FILE_APPEND | LOCK_EX) === false) {
-            throw new \RuntimeException('System log gagal ditulis ke file.');
+            if (! is_dir($directory) && ! @mkdir($directory, 0775, true) && ! is_dir($directory)) {
+                throw new \RuntimeException("Folder log tidak bisa dibuat: {$directory}");
+            }
+
+            if (file_put_contents($path, $contents, FILE_APPEND | LOCK_EX) === false) {
+                throw new \RuntimeException('System log gagal ditulis ke file.');
+            }
         }
     }
 

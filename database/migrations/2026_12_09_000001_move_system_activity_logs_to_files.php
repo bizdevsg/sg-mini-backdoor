@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Schema;
  * Pindahkan System Logs dari tabel database ke file harian
  * (storage/logs/activity/{kategori}/YYYY-MM-DD.log), lalu hapus tabelnya.
  *
- * Tabel baru dihapus setelah SEMUA baris berhasil ditulis; kalau impor gagal,
+ * Hanya baris dalam masa retensi (default 90 hari) yang disalin; yang lebih lama
+ * ikut hilang bersama tabelnya. Tabel baru dihapus setelah SEMUA baris berhasil ditulis; kalau impor gagal,
  * migration berhenti dengan error dan tabel tetap utuh.
  */
 return new class extends Migration
@@ -23,14 +24,17 @@ return new class extends Migration
         }
 
         $store = app(SystemActivityLogStore::class);
+        $cutoff = now()->subDays((int) config('logging.activity_retention_days', 90))->startOfDay();
 
         DB::table('system_activity_logs as l')
             ->leftJoin('users as u', 'u.id', '=', 'l.user_id')
             ->select('l.*', 'u.name as user_name', 'u.email as user_email')
-            ->orderBy('l.id')
-            ->chunk(500, function ($rows) use ($store) {
+            ->where('l.created_at', '>=', $cutoff)
+            ->chunkById(2000, function ($rows) use ($store) {
+                $records = [];
+
                 foreach ($rows as $row) {
-                    $store->append([
+                    $records[] = [
                         'id' => 'db-'.$row->id,
                         'user_id' => $row->user_id,
                         'user_name' => $row->user_name,
@@ -43,9 +47,11 @@ return new class extends Migration
                         'ip_address' => $row->ip_address,
                         'user_agent' => $row->user_agent,
                         'created_at' => Carbon::parse($row->created_at)->toIso8601String(),
-                    ]);
+                    ];
                 }
-            });
+
+                $store->appendMany($records);
+            }, 'l.id', 'id');
 
         Schema::drop('system_activity_logs');
     }
