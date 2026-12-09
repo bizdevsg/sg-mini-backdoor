@@ -271,6 +271,12 @@
                             'active' => request()->routeIs('system-logs.*') && request()->route('category') === 'data',
                         ],
                         [
+                            'label' => 'Error',
+                            'icon' => 'fa-solid fa-triangle-exclamation',
+                            'href' => route('system-logs.show', ['category' => 'error']),
+                            'active' => request()->routeIs('system-logs.*') && request()->route('category') === 'error',
+                        ],
+                        [
                             'label' => 'Notifikasi Push',
                             'icon' => 'fa-solid fa-bell',
                             'href' => route('push-notifications.index'),

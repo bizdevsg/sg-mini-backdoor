@@ -280,7 +280,7 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
         ->middleware('can:manage-user-management')
         ->group(function () {
             Route::get('/{category}', [SystemLogController::class, 'show'])
-                ->whereIn('category', ['login', 'api', 'data'])
+                ->whereIn('category', ['login', 'api', 'data', 'error'])
                 ->name('show');
         });
     Route::get('/brosur/statistik', [BrochureStatsController::class, 'index'])

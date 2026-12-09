@@ -7,7 +7,7 @@
         use App\Support\LogTextHighlighter;
         use Illuminate\Support\Carbon;
 
-        $hasModules = in_array($activeCategory, ['api', 'data'], true);
+        $hasModules = in_array($activeCategory, ['api', 'data', 'error'], true);
         $keep = array_filter([
             'module' => $activeModule,
             'q' => $search,

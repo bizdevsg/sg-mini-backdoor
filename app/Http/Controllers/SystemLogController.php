@@ -13,22 +13,24 @@ class SystemLogController extends Controller
 {
     public function show(Request $request, string $category): View
     {
-        $allowedCategories = ['login', 'api', 'data'];
+        $allowedCategories = ['login', 'api', 'data', 'error'];
+        $withModules = ['api', 'data', 'error'];
         $subjectMeta = [
             'api' => SystemActivitySubjectCatalog::api(),
             'data' => SystemActivitySubjectCatalog::data(),
+            'error' => ['api' => 'API', 'admin' => 'Admin Panel'],
         ];
 
         abort_unless(in_array($category, $allowedCategories, true), 404);
 
-        $activeModule = in_array($category, ['api', 'data'], true)
+        $activeModule = in_array($category, $withModules, true)
             ? (string) $request->query('module', '')
             : '';
 
         $logsQuery = SystemActivityLog::query()->where('category', $category);
 
         if (
-            in_array($category, ['api', 'data'], true)
+            in_array($category, $withModules, true)
             && $activeModule !== ''
             && array_key_exists($activeModule, $subjectMeta[$category])
         ) {
@@ -48,7 +50,7 @@ class SystemLogController extends Controller
         $activeEvent = (string) ($filters['event'] ?? '');
         $dateFrom = (string) ($filters['date_from'] ?? '');
         $dateTo = (string) ($filters['date_to'] ?? '');
-        $activeStatus = in_array($category, ['api', 'data'], true)
+        $activeStatus = in_array($category, $withModules, true)
             ? (string) ($filters['status'] ?? '')
             : '';
 
@@ -125,7 +127,7 @@ class SystemLogController extends Controller
             'total' => array_sum($facets['event']),
             'users' => count($facets['user_name']),
             'ips' => count($facets['ip_address']),
-            'errors' => in_array($category, ['api', 'data'], true)
+            'errors' => in_array($category, $withModules, true)
                 ? $window(SystemActivityLog::query()->where('category', $category))->statusBetween(400, 600)->count()
                 : null,
         ];
@@ -153,15 +155,22 @@ class SystemLogController extends Controller
                 'description' => 'Aktivitas CRUD dan perubahan data dari semua menu backdoor admin.',
                 'accent' => 'emerald',
             ],
+            'error' => [
+                'label' => 'Error',
+                'icon' => 'fa-triangle-exclamation',
+                'description' => 'Semua error dan akses ditolak (403, 404, 419, 429, 5xx) dari admin panel dan API.',
+                'accent' => 'red',
+            ],
         ];
 
         $counts = [
             'login' => SystemActivityLog::query()->where('category', 'login')->count(),
             'api' => SystemActivityLog::query()->where('category', 'api')->count(),
             'data' => SystemActivityLog::query()->where('category', 'data')->count(),
+            'error' => SystemActivityLog::query()->where('category', 'error')->count(),
         ];
 
-        $moduleCounts = in_array($category, ['api', 'data'], true) ? $facets['subject'] : [];
+        $moduleCounts = in_array($category, $withModules, true) ? $facets['subject'] : [];
 
         return view('system-logs.show', [
             'activeCategory' => $category,

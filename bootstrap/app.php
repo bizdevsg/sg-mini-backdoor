@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApplyBrochureCors;
 use App\Http\Middleware\AssignRequestId;
 use App\Support\ApiErrorRenderer;
+use App\Support\ErrorActivityLogger;
 use App\Http\Middleware\AuthenticateApiWithKey;
 use App\Http\Middleware\ApplyPublicApiSecuritySettings;
 use App\Http\Middleware\CaptureCrudUndo;
@@ -44,6 +45,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Catat semua error dan akses ditolak (403/404/419/429/5xx) ke System Logs kategori "error".
+        // Harus callback pertama dan mengembalikan null agar renderer di bawah tetap berjalan.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            ErrorActivityLogger::record($e, $request);
+
+            return null;
+        });
 
         // Semua error di /api/* dirender ke format standar (docs/api-error-handling.md).
         // Didaftarkan pertama supaya mendahului handler PostTooLargeException di bawah.
