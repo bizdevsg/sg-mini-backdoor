@@ -44,7 +44,7 @@
             <div>
                 @include('components.layout.topbar')
 
-                <main class="px-4 pb-8 pt-32 lg:px-7 lg:pb-10 lg:pt-32">
+                <main class="px-4 pb-8 pt-20 lg:px-7 lg:pb-10 lg:pt-28">
                     @yield('content')
                 </main>
             </div>
