@@ -393,3 +393,17 @@ test('system log top panel lists every ip, not just the first few', function () 
         $response->assertSee('data-label="198.51.100.' . $n . '"', false);
     }
 });
+
+test('the filters dropdown is closed on load even when a filter is active', function () {
+    $user = User::factory()->superadmin()->create();
+
+    $html = $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'api', 'status' => '403']))
+        ->assertSuccessful()
+        ->getContent();
+
+    preg_match_all('/<details[^>]*data-dropdown[^>]*>/', $html, $matches);
+
+    expect($matches[0])->toHaveCount(2)
+        ->and(implode('', $matches[0]))->not->toMatch('/\bopen\b/');
+});

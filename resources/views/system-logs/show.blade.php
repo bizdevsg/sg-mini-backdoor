@@ -121,7 +121,7 @@
                 <input type="hidden" name="date" value="{{ $day }}">
             @endunless
 
-            <details class="group relative">
+            <details class="group relative" data-dropdown>
                 <summary class="{{ $toolBtn }} cursor-pointer list-none select-none">
                     <i class="fa-solid fa-bars-staggered text-sky-600"></i> Default View
                     <i class="fa-solid fa-chevron-down text-[9px] text-smoke/50"></i>
@@ -139,7 +139,7 @@
                 </div>
             </details>
 
-            <details class="group relative" @if ($hasFilter && ($activeEvent !== '' || $activeStatus !== '' || $rangeMode)) open @endif>
+            <details class="group relative" data-dropdown>
                 <summary class="{{ $toolBtn }} cursor-pointer list-none select-none">
                     <i class="fa-solid fa-filter text-sky-600"></i> Filters
                     @if ($activeEvent !== '' || $activeStatus !== '' || $rangeMode)
@@ -738,6 +738,32 @@
                     }, 2000);
                 });
             }
+
+            // Dropdown Default View / Filters: tertutup saat halaman dimuat, menutup saat klik di luar atau Escape,
+            // dan hanya satu yang terbuka sekaligus. Jumlah filter aktif tetap terlihat pada badge di tombol.
+            const dropdowns = document.querySelectorAll('[data-dropdown]');
+
+            dropdowns.forEach((dropdown) => {
+                dropdown.addEventListener('toggle', () => {
+                    if (dropdown.open) {
+                        dropdowns.forEach((other) => other !== dropdown && other.removeAttribute('open'));
+                    }
+                });
+            });
+
+            document.addEventListener('click', (event) => {
+                dropdowns.forEach((dropdown) => {
+                    if (dropdown.open && !dropdown.contains(event.target)) {
+                        dropdown.removeAttribute('open');
+                    }
+                });
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    dropdowns.forEach((dropdown) => dropdown.removeAttribute('open'));
+                }
+            });
 
             function copyRow(button) {
                 const row = button.closest('.log-entry-row');
