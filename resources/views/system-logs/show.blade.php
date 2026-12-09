@@ -3,127 +3,167 @@
 @section('title', 'System Log Monitoring')
 
 @section('content')
-    <section class="space-y-4 h-full">
-        <div class="overflow-hidden rounded-xl border border-neutral-800 bg-[#0c0c0c] font-mono max-h-svh flex flex-col"
-            style="box-shadow: 0 30px 80px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.04);">
+    @php
+        use App\Support\LogTextHighlighter;
+        use Illuminate\Support\Carbon;
 
-            <!-- Header (Fixed) -->
-            <div class="select-none border-b border-neutral-800 bg-[#1a1a1c] px-4 py-2.5 shrink-0">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="flex items-center gap-1.5">
-                            <div class="h-3 w-3 cursor-pointer rounded-full border border-[#e0443e] bg-[#ff5f57] transition-all hover:brightness-110"
-                                title="Close"></div>
-                            <div class="h-3 w-3 cursor-pointer rounded-full border border-[#d4a012] bg-[#febc2e] transition-all hover:brightness-110"
-                                title="Minimize"></div>
-                            <div class="h-3 w-3 cursor-pointer rounded-full border border-[#1aab29] bg-[#28c840] transition-all hover:brightness-110"
-                                title="Maximize"></div>
-                        </div>
-                        <div class="h-4 w-px bg-neutral-700"></div>
-                        <div class="flex items-center gap-2 text-[11px]">
-                            <i class="fa-solid fa-code-branch text-[#28c840]"></i>
-                            <span class="font-semibold text-neutral-300">git log</span>
-                            <span class="text-neutral-600">-</span>
-                            <span class="text-[#febc2e]">sg-admin</span>
-                            <span class="text-neutral-600">/</span>
-                            <span class="font-bold text-[#57b6f9]">{{ $activeCategory }}</span>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded border border-[#28c840]/30 bg-[#28c840]/10 px-2 py-0.5 text-[10px] font-bold text-[#28c840]">
-                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-[#28c840]"></span>
-                            LIVE
-                        </span>
-                        <button type="button" id="btn-copy-terminal"
-                            class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-neutral-700 bg-neutral-900/80 px-2.5 py-1 text-[11px] text-neutral-400 transition-all hover:border-neutral-500 hover:text-white active:scale-95">
-                            <i class="fa-regular fa-copy text-[10px] text-[#febc2e]"></i>
-                            <span id="copy-terminal-text">Copy</span>
-                        </button>
-                    </div>
-                </div>
+        $hasModules = in_array($activeCategory, ['api', 'data'], true);
+        $keep = array_filter([
+            'module' => $activeModule,
+            'q' => $search,
+            'event' => $activeEvent,
+            'status' => $activeStatus,
+        ]);
+        $dayRoute = fn($d) => route('system-logs.show', ['category' => $activeCategory, 'date' => $d] + $keep);
+        $windowParams = $rangeMode ? array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) : ['date' => $day];
+        $hasFilter =
+            $search !== '' || $activeEvent !== '' || $activeStatus !== '' || $dateFrom !== '' || $dateTo !== '';
+
+        $inputClass =
+            'rounded-md border border-black/12 bg-white px-3 py-1.5 text-[13px] text-ivory placeholder:text-smoke/45 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/15';
+        $toolBtn =
+            'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px] font-medium text-ivory transition-colors hover:bg-sky-500/8';
+        $chipOff = 'border-black/10 bg-white text-smoke hover:border-sky-500/40 hover:text-sky-700';
+        $chipOn = 'border-sky-500/40 bg-sky-500/10 text-sky-700';
+
+        $avatarColors = [
+            'bg-sky-500/15 text-sky-700',
+            'bg-violet-500/15 text-violet-700',
+            'bg-emerald-500/15 text-emerald-700',
+            'bg-amber-500/15 text-amber-700',
+            'bg-rose-500/15 text-rose-700',
+            'bg-teal-500/15 text-teal-700',
+        ];
+        $methodColors = [
+            'GET' => 'border-sky-500/30 bg-sky-500/10 text-sky-700',
+            'POST' => 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700',
+            'PUT' => 'border-amber-500/30 bg-amber-500/10 text-amber-700',
+            'PATCH' => 'border-amber-500/30 bg-amber-500/10 text-amber-700',
+            'DELETE' => 'border-red-500/30 bg-red-500/10 text-red-700',
+        ];
+
+        // Histogram.
+        $buckets = $histogram['buckets'];
+        $bucketCount = max(1, count($buckets));
+        $maxTotal = max(1, collect($buckets)->max('total'));
+        $maxErrors = max(1, collect($buckets)->max('errors'));
+        $spanSeconds = max(1, $histTo->timestamp - $histFrom->timestamp);
+        $tickFormat = $spanSeconds <= 2 * 86400 ? 'g:i A' : 'd M';
+        $tickStep = max(1, (int) ceil($bucketCount / 24));
+        $yTicks = [$maxTotal, (int) round($maxTotal / 2), 0];
+
+        // Panel "Top" (tab) di kolom kanan.
+        $topTabs =
+            ['event' => 'Event', 'ip' => 'IP', 'user' => 'Pengguna'] + ($hasModules ? ['module' => 'Modul'] : []);
+
+        $shownContextKeys = ['module', 'method', 'path', 'status_code', 'duration_ms'];
+        $tiles = [];
+    @endphp
+
+    <section class="space-y-3">
+
+        {{-- Breadcrumb + tanggal --}}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <nav class="flex items-center gap-2 text-[15px]">
+                <i class="fa-regular fa-file-lines text-sky-600"></i>
+                <span class="text-smoke">Logs</span>
+                <i class="fa-solid fa-chevron-right text-[9px] text-smoke/40"></i>
+                <span class="text-sky-700">{{ $activeMeta['label'] }}</span>
+                <i class="fa-solid fa-chevron-right text-[9px] text-smoke/40"></i>
+                <span class="font-semibold text-ivory">Explore</span>
+            </nav>
+
+            <div class="flex flex-wrap items-center gap-2" id="day-navigator">
+                <span class="sr-only">Tanggal</span>
+                <a href="{{ $dayRoute($prevDay) }}" title="Hari sebelumnya"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-md text-smoke transition-colors hover:bg-sky-500/10 hover:text-sky-700">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </a>
+                <form method="GET" action="{{ route('system-logs.show', ['category' => $activeCategory]) }}"
+                    class="inline-flex items-center gap-2">
+                    @foreach ($keep as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    <i class="fa-regular fa-clock text-sky-600"></i>
+                    <input type="date" name="date" value="{{ $day }}" max="{{ today()->toDateString() }}"
+                        onchange="this.form.submit()" class="{{ $inputClass }} {{ $rangeMode ? 'opacity-50' : '' }}">
+                </form>
+                @if ($nextDay)
+                    <a href="{{ $dayRoute($nextDay) }}" title="Hari berikutnya"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-smoke transition-colors hover:bg-sky-500/10 hover:text-sky-700">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </a>
+                @endif
+                @unless ($isToday && !$rangeMode)
+                    <a href="{{ $dayRoute(today()->toDateString()) }}"
+                        class="rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-[13px] font-medium text-sky-700 transition-colors hover:bg-sky-500/18">Hari
+                        ini</a>
+                @endunless
+                <a href="{{ request()->fullUrl() }}" title="Muat ulang"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-md text-smoke transition-colors hover:bg-sky-500/10 hover:text-sky-700">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </a>
+                @if ($rangeMode)
+                    <span
+                        class="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-700">Rentang
+                        kustom aktif</span>
+                @endif
             </div>
+        </div>
 
-            <!-- Filter Bar (Fixed) -->
-            <div class="space-y-2 border-b border-neutral-800 bg-[#111113] px-4 py-2.5 sm:px-5 shrink-0">
-                <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                    <div class="space-y-2">
-                        <div class="text-[12px] leading-snug">
-                            <div>
-                                <span class="font-bold text-[#bf7fff]">User@DESKTOP-SG</span>
-                                <span class="text-white"> </span>
-                                <span class="font-bold text-[#26b9b9]">MINGW64</span>
-                                <span class="text-white"> </span>
-                                <span class="text-[#febc2e]">/c/laragon/www/sg-admin</span>
-                                <span class="text-white"> </span>
-                                <span class="text-[#26b9b9]">({{ $activeCategory }})</span>
-                            </div>
-                            <div>
-                                <span class="text-white">$ </span>
-                                <span class="text-white">git log --oneline --graph --decorate </span>
-                                <span class="text-[#febc2e]">--branch={{ $activeCategory }}</span>
-                            </div>
-                        </div>
+        {{-- Toolbar: view, filter, pencarian --}}
+        <form method="GET" action="{{ route('system-logs.show', ['category' => $activeCategory]) }}"
+            class="relative flex flex-wrap items-center gap-2 rounded-md border border-black/10 bg-white px-2 py-1.5">
+            @if ($activeModule !== '')
+                <input type="hidden" name="module" value="{{ $activeModule }}">
+            @endif
+            @unless ($rangeMode)
+                <input type="hidden" name="date" value="{{ $day }}">
+            @endunless
 
-                        @if (in_array($activeCategory, ['api', 'data'], true))
-                            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                <span class="shrink-0 font-bold text-neutral-600">--grep-module:</span>
-                                @php
-                                    $keptFilters = array_filter([
-                                        'q' => $search,
-                                        'event' => $activeEvent,
-                                        'status' => $activeStatus,
-                                        'date_from' => $dateFrom,
-                                        'date_to' => $dateTo,
-                                    ]);
-                                @endphp
-                                <a href="{{ route('system-logs.show', ['category' => $activeCategory] + $keptFilters) }}"
-                                    class="inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-all active:scale-95 {{ $activeModule === '' ? 'border-sky-500/40 bg-sky-500/10 font-bold text-sky-300' : 'border-neutral-800 text-neutral-500 hover:border-neutral-700 hover:text-neutral-300' }}">
-                                    *all
-                                </a>
-                                @foreach ($moduleMeta as $module => $label)
-                                    @php
-                                        $moduleCount = (int) ($moduleCounts[$module] ?? 0);
-                                    @endphp
-                                    @if ($moduleCount > 0)
-                                        <a href="{{ route('system-logs.show', ['category' => $activeCategory, 'module' => $module] + $keptFilters) }}"
-                                            class="inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-all active:scale-95 {{ $activeModule === $module ? 'border-sky-500/40 bg-sky-500/10 font-bold text-sky-300' : 'border-neutral-800 text-neutral-500 hover:border-neutral-700 hover:text-neutral-300' }}">
-                                            {{ $label }}
-                                            <span class="text-[9px] text-neutral-700">({{ $moduleCount }})</span>
-                                        </a>
-                                    @endif
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
+            <details class="group relative">
+                <summary class="{{ $toolBtn }} cursor-pointer list-none select-none">
+                    <i class="fa-solid fa-bars-staggered text-sky-600"></i> Default View
+                    <i class="fa-solid fa-chevron-down text-[9px] text-smoke/50"></i>
+                </summary>
+                <div
+                    class="absolute left-0 top-full z-20 mt-1 w-48 rounded-md border border-black/10 bg-white p-1 shadow-lg">
+                    @foreach ($categoryMeta as $key => $meta)
+                        <a href="{{ route('system-logs.show', ['category' => $key]) }}"
+                            class="flex items-center justify-between gap-2 rounded px-3 py-2 text-[13px] transition-colors hover:bg-sky-500/8 {{ $activeCategory === $key ? 'font-semibold text-sky-700' : 'text-ivory' }}">
+                            <span><i
+                                    class="fa-solid {{ $meta['icon'] }} mr-2 w-4 text-center text-[11px]"></i>{{ $meta['label'] }}</span>
+                            <span class="text-[10px] text-smoke/60">{{ number_format($counts[$key] ?? 0) }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </details>
 
-                    <form method="GET" action="{{ route('system-logs.show', ['category' => $activeCategory]) }}"
-                        class="flex flex-wrap items-center gap-2 text-[11px]">
-                        @if ($activeModule !== '')
-                            <input type="hidden" name="module" value="{{ $activeModule }}">
-                        @endif
-
-                        <div
-                            class="flex items-center gap-2 rounded border border-zinc-700 px-2 py-1 focus-within:border-yellow-500">
-                            <i class="fa-solid fa-magnifying-glass text-xs text-yellow-500/50"></i>
-                            <input type="text" name="q" value="{{ $search }}" maxlength="100"
-                                placeholder="Cari deskripsi, user, IP..."
-                                class="w-44 min-w-0 bg-transparent text-[#febc2e] placeholder-neutral-700 caret-[#28c840] focus:outline-none">
-                        </div>
-
-                        <select name="event"
-                            class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 focus:border-yellow-500 focus:outline-none">
-                            <option value="">--event: semua</option>
+            <details class="group relative" @if ($hasFilter && ($activeEvent !== '' || $activeStatus !== '' || $rangeMode)) open @endif>
+                <summary class="{{ $toolBtn }} cursor-pointer list-none select-none">
+                    <i class="fa-solid fa-filter text-sky-600"></i> Filters
+                    @if ($activeEvent !== '' || $activeStatus !== '' || $rangeMode)
+                        <span
+                            class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-600 px-1 text-[10px] text-white">
+                            {{ ($activeEvent !== '' ? 1 : 0) + ($activeStatus !== '' ? 1 : 0) + ($rangeMode ? 1 : 0) }}
+                        </span>
+                    @endif
+                </summary>
+                <div
+                    class="absolute left-0 top-full z-20 mt-1 w-80 space-y-3 rounded-md border border-black/10 bg-white p-4 shadow-lg">
+                    <label class="block text-xs font-medium text-smoke">Event
+                        <select name="event" class="{{ $inputClass }} mt-1 w-full">
+                            <option value="">Semua event</option>
                             @foreach ($eventOptions as $eventOption)
-                                <option value="{{ $eventOption }}" @selected($activeEvent === $eventOption)>
-                                    {{ $eventOption }}</option>
+                                <option value="{{ $eventOption }}" @selected($activeEvent === $eventOption)>{{ $eventOption }}
+                                </option>
                             @endforeach
                         </select>
-
-                        @if (in_array($activeCategory, ['api', 'data'], true))
-                            <select name="status"
-                                class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 focus:border-yellow-500 focus:outline-none">
-                                <option value="">--status: semua</option>
+                    </label>
+                    @if ($hasModules)
+                        <label class="block text-xs font-medium text-smoke">Status HTTP
+                            <select name="status" class="{{ $inputClass }} mt-1 w-full">
+                                <option value="">Semua status</option>
                                 @foreach ($statusOptions as $group => $options)
                                     <optgroup label="{{ $group }}">
                                         @foreach ($options as $value => $label)
@@ -133,369 +173,581 @@
                                     </optgroup>
                                 @endforeach
                             </select>
-                        @endif
-
-                        <label class="flex items-center gap-1 text-neutral-600">
-                            --since
+                        </label>
+                    @endif
+                    <div class="space-y-2 border-t border-black/8 pt-3">
+                        <p class="text-xs font-medium text-smoke">Rentang tanggal / jam kustom</p>
+                        <label class="flex items-center justify-between gap-2 text-xs text-smoke">Dari
                             <input type="datetime-local" name="date_from" value="{{ $dateFrom }}"
-                                class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 [color-scheme:dark] focus:border-yellow-500 focus:outline-none">
+                                class="{{ $inputClass }}">
                         </label>
-                        <label class="flex items-center gap-1 text-neutral-600">
-                            --until
+                        <label class="flex items-center justify-between gap-2 text-xs text-smoke">Sampai
                             <input type="datetime-local" name="date_to" value="{{ $dateTo }}"
-                                class="rounded border border-zinc-700 bg-[#111113] px-2 py-1 text-neutral-300 [color-scheme:dark] focus:border-yellow-500 focus:outline-none">
+                                class="{{ $inputClass }}">
                         </label>
+                    </div>
+                    <button type="submit"
+                        class="w-full rounded-md bg-sky-600 px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-sky-700">Terapkan</button>
+                </div>
+            </details>
 
-                        <button type="submit"
-                            class="cursor-pointer rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 font-bold text-sky-300 transition-all hover:bg-sky-500/20 active:scale-95">
-                            Filter
-                        </button>
+            <div class="relative min-w-60 flex-1">
+                <i
+                    class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-smoke/45"></i>
+                <input type="text" name="q" value="{{ $search }}" maxlength="100"
+                    placeholder="Search your logs"
+                    class="w-full rounded-md border border-transparent bg-transparent py-1.5 pl-9 pr-3 text-[13px] text-ivory placeholder:text-smoke/45 focus:border-sky-500/50 focus:outline-none">
+            </div>
 
-                        @if ($search !== '' || $activeEvent !== '' || $activeStatus !== '' || $dateFrom !== '' || $dateTo !== '')
-                            <a href="{{ route('system-logs.show', array_filter(['category' => $activeCategory, 'module' => $activeModule])) }}"
-                                class="rounded border border-neutral-800 px-2.5 py-1 text-neutral-500 transition-all hover:border-neutral-700 hover:text-neutral-300 active:scale-95">
-                                Reset
+            @if ($hasFilter)
+                <a href="{{ route('system-logs.show', array_filter(['category' => $activeCategory, 'module' => $activeModule, 'date' => $rangeMode ? null : $day])) }}"
+                    class="{{ $toolBtn }} text-smoke"><i class="fa-solid fa-xmark text-xs"></i> Reset</a>
+            @endif
+
+            @if ($errors->any())
+                <p class="w-full px-2 text-xs text-red-600">{{ $errors->first() }}</p>
+            @endif
+        </form>
+
+        {{-- Chip hari terakhir + modul --}}
+        {{-- @if (!empty($dayCounts) || ($hasModules && collect($moduleCounts)->isNotEmpty()))
+            <div class="space-y-2">
+                @if (!empty($dayCounts))
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="mr-1 text-[11px] font-medium text-smoke/60">Hari terakhir</span>
+                        @foreach ($dayCounts as $d => $n)
+                            <a href="{{ $dayRoute($d) }}"
+                                class="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium transition-colors {{ ! $rangeMode && $day === $d ? $chipOn : $chipOff }}">
+                                {{ Carbon::parse($d)->format('d M') }}
+                                <span class="text-[10px] opacity-60">{{ number_format($n) }}</span>
                             </a>
-                        @endif
-                    </form>
+                        @endforeach
+                    </div>
+                @endif
+                @if ($hasModules && collect($moduleCounts)->isNotEmpty())
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="mr-1 text-[11px] font-medium text-smoke/60">Modul</span>
+                        <a href="{{ route('system-logs.show', ['category' => $activeCategory] + array_diff_key($keep, ['module' => 1]) + $windowParams) }}"
+                            class="inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium transition-colors {{ $activeModule === '' ? $chipOn : $chipOff }}">Semua</a>
+                        @foreach ($moduleMeta as $module => $label)
+                            @php $moduleCount = (int) ($moduleCounts[$module] ?? 0); @endphp
+                            @if ($moduleCount > 0)
+                                <a href="{{ route('system-logs.show', ['category' => $activeCategory, 'module' => $module] + array_diff_key($keep, ['module' => 1]) + $windowParams) }}"
+                                    class="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium transition-colors {{ $activeModule === $module ? $chipOn : $chipOff }}">
+                                    {{ $label }}
+                                    <span class="text-[10px] opacity-60">{{ number_format($moduleCount) }}</span>
+                                </a>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @endif --}}
 
-                    @if ($errors->any())
-                        <p class="text-[11px] text-[#ff5f57]">{{ $errors->first() }}</p>
+        <div class="grid gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+
+            {{-- ============ KOLOM KIRI ============ --}}
+            <div class="min-w-0 space-y-3">
+
+                {{-- Histogram --}}
+                <div class="rounded-md border border-black/10 bg-white p-4" id="log-histogram">
+                    <span class="sr-only">Volume log</span>
+
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 shrink-0 text-right font-mono text-[10px] text-smoke/60">errors</span>
+                        <div class="flex h-7 flex-1 gap-[3px]">
+                            @foreach ($buckets as $bucket)
+                                <div class="flex-1 rounded-[1px] {{ $bucket['errors'] > 0 ? 'bg-red-500' : 'bg-black/6' }}"
+                                    @if ($bucket['errors'] > 0) style="opacity: {{ round(0.4 + 0.6 * ($bucket['errors'] / $maxErrors), 2) }}" @endif
+                                    title="{{ Carbon::createFromTimestamp($bucket['start'])->format('d M H:i') }} &middot; {{ $bucket['errors'] }} error">
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex gap-3">
+                        <div
+                            class="flex h-28 w-10 shrink-0 flex-col justify-between text-right font-mono text-[10px] text-smoke/60">
+                            @foreach ($yTicks as $tick)
+                                <span
+                                    class="leading-none">{{ $tick >= 1000 ? round($tick / 1000, 1) . 'k' : $tick }}</span>
+                            @endforeach
+                        </div>
+                        <div class="relative flex-1">
+                            <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                                <div class="border-t border-black/8"></div>
+                                <div class="border-t border-dashed border-black/8"></div>
+                                <div class="border-t border-black/12"></div>
+                            </div>
+                            <div class="relative flex h-28 items-end gap-[3px]">
+                                @foreach ($buckets as $bucket)
+                                    <div class="flex h-full flex-1 items-end"
+                                        title="{{ Carbon::createFromTimestamp($bucket['start'])->format('d M H:i') }} &middot; {{ $bucket['total'] }} log, {{ $bucket['errors'] }} error">
+                                        @if ($bucket['total'] > 0)
+                                            <div class="w-full rounded-t-[1px] bg-[#a8d0e8] transition-colors hover:bg-[#6fb1d8]"
+                                                style="height: {{ max(2, round(($bucket['total'] / $maxTotal) * 100, 2)) }}%">
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="relative h-14">
+                                @foreach ($buckets as $i => $bucket)
+                                    @if ($i % $tickStep === 0)
+                                        <span
+                                            class="absolute top-1.5 whitespace-nowrap font-mono text-[10px] text-smoke/70"
+                                            style="left: {{ round((($i + 0.5) / $bucketCount) * 100, 2) }}%; transform: translateX(-100%) rotate(-45deg); transform-origin: top right;">
+                                            {{ Carbon::createFromTimestamp($bucket['start'])->format($tickFormat) }}
+                                        </span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                    <p class="ml-[3.25rem] flex items-center gap-2 text-[11px] text-smoke/70">
+                        <span class="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#a8d0e8]"></span> Logs
+                    </p>
+                </div>
+
+                {{-- Daftar log --}}
+                <div class="overflow-hidden rounded-md border border-black/10 bg-white">
+                    <div class="px-4 pb-2 pt-4">
+                        <p class="text-[15px] font-semibold text-ivory">Logs</p>
+                        <p class="mt-0.5 text-[11px] text-smoke/70">
+                            {{ number_format($logs->total()) }} entri &middot;
+                            {{ $rangeMode ? 'rentang kustom' : Carbon::parse($day)->translatedFormat('l, d F Y') }}
+                            &middot; halaman {{ $logs->currentPage() }}/{{ $logs->lastPage() }}
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 border-b border-black/8 px-4 pb-2">
+                        <span
+                            class="inline-flex items-center gap-1 rounded border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-700">
+                            &#64;timestamp <i class="fa-solid fa-arrow-down text-[9px]"></i>
+                        </span>
+                        <span
+                            class="rounded border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-700">_source</span>
+                    </div>
+
+                    @if ($logs->isEmpty())
+                        <div class="px-6 py-16 text-center">
+                            <h3 class="text-lg font-semibold text-ivory">Belum ada log</h3>
+                            <p class="mt-2 text-sm text-smoke">
+                                {{ $rangeMode ? 'Tidak ada log pada rentang ini.' : 'Tidak ada log pada tanggal ' . $day . '.' }}
+                            </p>
+                        </div>
+                    @else
+                        <div class="divide-y divide-black/6">
+                            @foreach ($logs as $log)
+                                @php
+                                    $eventUpper = strtoupper($log->event);
+                                    $ctx = $log->context;
+                                    $hasContext = !empty($ctx);
+                                    $rowId = 'log-ctx-' . $log->id;
+
+                                    $eventClass = match (true) {
+                                        str_contains($eventUpper, 'DELETE'),
+                                        str_contains($eventUpper, 'REMOVE'),
+                                        str_contains($eventUpper, 'FAIL'),
+                                        str_contains($eventUpper, 'ERROR'),
+                                        str_contains($eventUpper, 'REJECT'),
+                                        str_contains($eventUpper, 'LOCKOUT')
+                                            => 'border-red-500/40 bg-red-500/10 text-red-700',
+                                        str_contains($eventUpper, 'UPDATE'),
+                                        str_contains($eventUpper, 'EDIT'),
+                                        str_contains($eventUpper, 'PATCH'),
+                                        str_contains($eventUpper, 'PUT')
+                                            => 'border-amber-500/40 bg-amber-500/10 text-amber-700',
+                                        str_contains($eventUpper, 'CREATE'),
+                                        str_contains($eventUpper, 'ADD'),
+                                        str_contains($eventUpper, 'INSERT')
+                                            => 'border-sky-500/40 bg-sky-500/10 text-sky-700',
+                                        str_contains($eventUpper, 'LOGIN'),
+                                        str_contains($eventUpper, 'AUTH'),
+                                        str_contains($eventUpper, 'SUCCESS')
+                                            => 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700',
+                                        default => 'border-sky-500/30 bg-sky-500/8 text-sky-700',
+                                    };
+
+                                    $moduleKey = $hasModules ? (string) ($log->subject ?? ($ctx['module'] ?? '')) : '';
+                                    $statusCode =
+                                        $hasModules && isset($ctx['status_code']) ? (int) $ctx['status_code'] : null;
+                                    $statusClass = match (true) {
+                                        $statusCode === null => '',
+                                        $statusCode >= 500 => 'border-red-500/40 bg-red-500/10 text-red-700',
+                                        $statusCode >= 400 => 'border-amber-500/40 bg-amber-500/10 text-amber-700',
+                                        default => 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700',
+                                    };
+                                    $rowBorder = match (true) {
+                                        $statusCode !== null && $statusCode >= 500 => 'border-l-red-500',
+                                        $statusCode !== null && $statusCode >= 400 => 'border-l-amber-500',
+                                        str_contains($eventUpper, 'DELETE'),
+                                        str_contains($eventUpper, 'FAIL'),
+                                        str_contains($eventUpper, 'ERROR'),
+                                        str_contains($eventUpper, 'REJECT'),
+                                        str_contains($eventUpper, 'LOCKOUT')
+                                            => 'border-l-red-500',
+                                        str_contains($eventUpper, 'UPDATE'),
+                                        str_contains($eventUpper, 'EDIT')
+                                            => 'border-l-amber-500',
+                                        str_contains($eventUpper, 'CREATE'),
+                                        str_contains($eventUpper, 'ADD')
+                                            => 'border-l-sky-500',
+                                        str_contains($eventUpper, 'LOGIN'),
+                                        str_contains($eventUpper, 'AUTH'),
+                                        str_contains($eventUpper, 'SUCCESS')
+                                            => 'border-l-emerald-500',
+                                        default => 'border-l-transparent',
+                                    };
+                                    $tiles[] = [
+                                        'class' => match (true) {
+                                            $statusCode !== null && $statusCode >= 500 => 'bg-red-500',
+                                            $statusCode !== null && $statusCode >= 400 => 'bg-amber-400',
+                                            str_contains($eventUpper, 'FAIL'),
+                                            str_contains($eventUpper, 'ERROR'),
+                                            str_contains($eventUpper, 'LOCKOUT')
+                                                => 'bg-red-500',
+                                            default => 'bg-emerald-400',
+                                        },
+                                        'title' => $log->created_at->format('H:i:s') . ' · ' . $log->event,
+                                    ];
+                                    $method = strtoupper((string) ($ctx['method'] ?? ''));
+                                    $personName = (string) ($log->user?->name ?? '');
+                                    $keyClass = 'rounded-sm bg-sky-500/10 px-1 font-mono text-sky-700';
+
+                                    $extraFields = collect($ctx)
+                                        ->except($shownContextKeys)
+                                        ->map(
+                                            fn($v) => is_scalar($v) || $v === null
+                                                ? (is_bool($v)
+                                                    ? ($v
+                                                        ? 'true'
+                                                        : 'false')
+                                                    : (string) $v)
+                                                : json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                                        )
+                                        ->take(8);
+                                @endphp
+
+                                <div
+                                    class="log-entry-row border-l-4 transition-colors hover:bg-sky-500/4 {{ $rowBorder }}">
+                                    <div class="flex gap-3 px-3 py-2.5">
+                                        {{-- Kolom kiri: aksi + waktu --}}
+                                        <div class="flex w-28 shrink-0 gap-2">
+                                            <div
+                                                class="flex w-5 shrink-0 flex-col items-center gap-2 pt-0.5 text-smoke/50">
+                                                @if ($hasContext)
+                                                    <button type="button"
+                                                        onclick="toggleLogContext('{{ $rowId }}')"
+                                                        title="Lihat context"
+                                                        class="transition-colors hover:text-sky-700">
+                                                        <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px]"
+                                                            id="{{ $rowId }}-arrow"></i>
+                                                    </button>
+                                                @else
+                                                    <i
+                                                        class="fa-solid fa-up-right-and-down-left-from-center text-[11px] opacity-30"></i>
+                                                @endif
+                                                <button type="button" onclick="copyRow(this)" title="Salin baris"
+                                                    class="transition-colors hover:text-sky-700">
+                                                    <i class="fa-solid fa-ellipsis-vertical text-xs"></i>
+                                                </button>
+                                            </div>
+                                            <div class="leading-5">
+                                                <p class="font-mono text-[12px] text-ivory">
+                                                    {{ $log->created_at->format('g:i:s A') }}</p>
+                                                <p class="font-mono text-[11px] text-smoke/60">
+                                                    {{ $log->created_at->diffForHumans(['short' => true, 'parts' => 1]) }}
+                                                </p>
+                                                <p class="font-mono text-[10px] text-smoke/40">
+                                                    {{ $log->created_at->format('d M Y') }}</p>
+                                            </div>
+                                        </div>
+
+                                        {{-- Field key: value mengalir seperti paragraf --}}
+                                        <div class="min-w-0 flex-1 break-words font-mono text-[12px] leading-[22px] text-ivory"
+                                            data-log-text>
+                                            <span class="{{ $keyClass }}">event:</span>
+                                            <span
+                                                class="mr-3 rounded border px-1 {{ $eventClass }}">{{ $log->event }}</span>
+
+                                            @if ($hasModules && $moduleKey !== '')
+                                                <span class="{{ $keyClass }}">module:</span>
+                                                <span
+                                                    class="mr-3 font-semibold text-violet-700">{{ $moduleMeta[$moduleKey] ?? $moduleKey }}</span>
+                                            @endif
+
+                                            <span class="{{ $keyClass }}">user:</span>
+                                            @if ($log->user)
+                                                <span class="mr-3 font-semibold text-ivory">{{ $personName }}<span
+                                                        class="font-normal text-smoke/60">
+                                                        &lt;{{ $log->user->email }}&gt;</span></span>
+                                            @else
+                                                <span class="mr-3 italic text-smoke/60">system</span>
+                                            @endif
+
+                                            @if ($log->ip_address)
+                                                <span class="{{ $keyClass }}">ip:</span>
+                                                <span class="mr-3 text-teal-700">{{ $log->ip_address }}</span>
+                                            @endif
+
+                                            @if ($method !== '')
+                                                <span class="{{ $keyClass }}">method:</span>
+                                                <span
+                                                    class="mr-3 rounded border px-1 font-semibold {{ $methodColors[$method] ?? 'border-black/15 bg-black/5 text-smoke' }}">{{ $method }}</span>
+                                            @endif
+
+                                            @if (isset($ctx['path']))
+                                                <span class="{{ $keyClass }}">path:</span>
+                                                <span class="mr-3 text-teal-700">{{ $ctx['path'] }}</span>
+                                            @endif
+
+                                            @if ($statusCode !== null)
+                                                <span class="{{ $keyClass }}">status:</span>
+                                                <span
+                                                    class="mr-3 rounded border px-1 font-semibold {{ $statusClass }}">HTTP
+                                                    {{ $statusCode }}</span>
+                                            @endif
+
+                                            @if (isset($ctx['duration_ms']))
+                                                <span class="{{ $keyClass }}">duration:</span>
+                                                <span
+                                                    class="mr-3 {{ (int) $ctx['duration_ms'] > 500 ? 'font-semibold text-red-700' : 'text-emerald-700' }}">{{ $ctx['duration_ms'] }}ms</span>
+                                            @endif
+
+                                            @foreach ($extraFields as $fieldKey => $fieldValue)
+                                                <span class="{{ $keyClass }}">{{ $fieldKey }}:</span>
+                                                <span class="mr-3">{{ LogTextHighlighter::text($fieldValue) }}</span>
+                                            @endforeach
+
+                                            <span class="{{ $keyClass }}">message:</span>
+                                            <span>{{ LogTextHighlighter::text($log->description) }}</span>
+                                        </div>
+                                    </div>
+
+                                    @if ($hasContext)
+                                        <div id="{{ $rowId }}"
+                                            class="hidden border-t border-black/6 bg-black/3 px-4 py-3 pl-[8.5rem]">
+                                            <div class="mb-2 flex items-center justify-between">
+                                                <p
+                                                    class="text-[10px] font-semibold uppercase tracking-[0.18em] text-smoke/60">
+                                                    Context &middot; {{ count($ctx) }} key
+                                                </p>
+                                                <button type="button" onclick="copyJson('json-{{ $log->id }}')"
+                                                    id="copy-json-btn-{{ $log->id }}"
+                                                    class="text-xs font-medium text-smoke transition-colors hover:text-sky-700">
+                                                    <i class="fa-regular fa-copy"></i> Salin
+                                                </button>
+                                            </div>
+                                            <div id="json-{{ $log->id }}"
+                                                class="overflow-x-auto rounded border border-black/10 bg-white p-3">
+                                                <pre class="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-ivory">{{ LogTextHighlighter::json($ctx) }}</pre>
+                                            </div>
+                                            @if ($log->user_agent)
+                                                <p class="mt-2 break-all font-mono text-[11px] text-smoke/60">
+                                                    <span class="text-sky-700">user_agent:</span> {{ $log->user_agent }}
+                                                </p>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+
+                        @if ($logs->hasPages())
+                            <div class="border-t border-black/8 px-4 py-3">{{ $logs->links() }}</div>
+                        @endif
                     @endif
                 </div>
             </div>
 
-            <!-- Logs Container (Scrollable) -->
-            <div class="flex-1 overflow-y-auto bg-[#0c0c0c]">
-                <div
-                    class="flex items-center justify-between border-b border-neutral-900 px-5 py-2 text-[10px] sticky top-0 bg-[#0c0c0c] z-10">
-                    <div class="flex items-center gap-2.5">
-                        <span class="font-bold text-[#febc2e]">commit HEAD</span>
-                        <span class="text-neutral-700">&rarr;</span>
-                        <span class="text-[#57b6f9]">refs/heads/{{ $activeCategory }}</span>
-                        <span class="text-neutral-700">&bull;</span>
-                        <span class="text-neutral-500">{{ $logs->total() }} entries</span>
-                        <span class="text-neutral-700">&bull;</span>
-                        <span class="text-neutral-500">page {{ $logs->currentPage() }}/{{ $logs->lastPage() }}</span>
+            {{-- ============ KOLOM KANAN ============ --}}
+            <div class="min-w-0 space-y-3">
+
+                {{-- Ringkasan (seperti "Hosts Info") --}}
+                <div class="rounded-md border border-black/10 bg-white">
+                    <div class="flex items-center justify-between px-4 pt-3">
+                        <p class="text-[14px] font-semibold text-ivory">Ringkasan</p>
+                        <i class="fa-solid fa-ellipsis text-smoke/40"></i>
                     </div>
-                    <span class="hidden text-neutral-800 sm:inline">q to quit | space to expand</span>
+                    <div
+                        class="grid divide-x divide-black/8 px-2 pb-5 pt-4 {{ $stats['errors'] !== null ? 'grid-cols-4' : 'grid-cols-3' }}">
+                        <div class="px-3">
+                            <p class="text-4xl font-medium tracking-tight text-ivory">{{ number_format($stats['total']) }}
+                            </p>
+                            <p class="mt-3 text-[13px] font-medium text-ivory">Log</p>
+                        </div>
+                        <div class="px-3">
+                            <p class="text-4xl font-medium tracking-tight text-violet-700">
+                                {{ number_format($stats['users']) }}</p>
+                            <p class="mt-3 text-[13px] font-medium text-ivory">Pengguna</p>
+                        </div>
+                        <div class="px-3">
+                            <p class="text-4xl font-medium tracking-tight text-teal-700">
+                                {{ number_format($stats['ips']) }}</p>
+                            <p class="mt-3 text-[13px] font-medium text-ivory">IP unik</p>
+                        </div>
+                        @if ($stats['errors'] !== null)
+                            <div class="px-3">
+                                <p
+                                    class="text-4xl font-medium tracking-tight {{ $stats['errors'] > 0 ? 'text-red-600' : 'text-emerald-600' }}">
+                                    {{ number_format($stats['errors']) }}</p>
+                                <p class="mt-3 text-[13px] font-medium text-ivory">Error 4xx/5xx</p>
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
-                <div class="select-text font-mono text-[12px] leading-normal" id="log-list-container">
-                    @forelse ($logs as $log)
+                {{-- Top (seperti "Top Hosts" / "Hosts Overview") --}}
+                <div class="rounded-md border border-black/10 bg-white p-4" id="top-panel">
+                    <div class="mb-3 flex flex-wrap items-center gap-2">
+                        <span class="text-[13px] font-semibold text-ivory">Top</span>
+                        <div class="inline-flex overflow-hidden rounded border border-black/10 text-[12px]">
+                            @foreach ($topTabs as $tabKey => $tabLabel)
+                                <button type="button" data-top-tab="{{ $tabKey }}"
+                                    class="top-tab px-2.5 py-1 transition-colors {{ $loop->first ? 'bg-sky-500/15 text-sky-700' : 'text-smoke hover:bg-sky-500/8' }}">{{ $tabLabel }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-smoke">
+                        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-emerald-400"></span>Sukses (2xx/3xx, aktivitas normal)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-amber-400"></span>4xx (ditolak / tidak valid)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-red-500"></span>Error (5xx / gagal / lockout)</span>
+                    </div>
+
+                    @foreach ($topTabs as $tabKey => $tabLabel)
                         @php
-                            $eventUpper = strtoupper((string) $log->event);
-                            $commitHash = substr(md5($log->id . $log->created_at), 0, 7);
-                            $hasContext = is_array($log->context) && !empty($log->context);
-                            $logId = 'log-ctx-' . $log->id;
-
-                            if (
-                                str_contains($eventUpper, 'LOGIN') ||
-                                str_contains($eventUpper, 'AUTH') ||
-                                str_contains($eventUpper, 'SUCCESS')
-                            ) {
-                                $evColor = 'text-[#28c840] border-[#28c840]/25 bg-[#28c840]/5';
-                                $graphColor = 'text-[#28c840]';
-                                $borderAccent = 'hover:border-l-[#28c840]';
-                            } elseif (
-                                str_contains($eventUpper, 'UPDATE') ||
-                                str_contains($eventUpper, 'PUT') ||
-                                str_contains($eventUpper, 'EDIT') ||
-                                str_contains($eventUpper, 'PATCH')
-                            ) {
-                                $evColor = 'text-[#febc2e] border-[#febc2e]/25 bg-[#febc2e]/5';
-                                $graphColor = 'text-[#febc2e]';
-                                $borderAccent = 'hover:border-l-[#febc2e]';
-                            } elseif (
-                                str_contains($eventUpper, 'DELETE') ||
-                                str_contains($eventUpper, 'REMOVE') ||
-                                str_contains($eventUpper, 'FAIL') ||
-                                str_contains($eventUpper, 'ERROR') ||
-                                str_contains($eventUpper, 'REJECT')
-                            ) {
-                                $evColor = 'text-[#ff5f57] border-[#ff5f57]/25 bg-[#ff5f57]/5';
-                                $graphColor = 'text-[#ff5f57]';
-                                $borderAccent = 'hover:border-l-[#ff5f57]';
-                            } elseif (
-                                str_contains($eventUpper, 'CREATE') ||
-                                str_contains($eventUpper, 'ADD') ||
-                                str_contains($eventUpper, 'INSERT') ||
-                                str_contains($eventUpper, 'POST')
-                            ) {
-                                $evColor = 'text-[#57b6f9] border-[#57b6f9]/25 bg-[#57b6f9]/5';
-                                $graphColor = 'text-[#57b6f9]';
-                                $borderAccent = 'hover:border-l-[#57b6f9]';
-                            } else {
-                                $evColor = 'text-neutral-400 border-neutral-700/40 bg-neutral-900/30';
-                                $graphColor = 'text-neutral-600';
-                                $borderAccent = 'hover:border-l-neutral-600';
-                            }
-
-                            $moduleKey = null;
-                            $statusCode = null;
-                            $statusColor = 'text-[#28c840]';
-
-                            if (in_array($activeCategory, ['api', 'data'], true) && is_array($log->context)) {
-                                $moduleKey = (string) ($log->subject ?? ($log->context['module'] ?? 'unknown'));
-                                $statusCode = (int) ($log->context['status_code'] ?? 200);
-
-                                if ($statusCode >= 500) {
-                                    $statusColor = 'text-[#ff5f57]';
-                                } elseif ($statusCode >= 400) {
-                                    $statusColor = 'text-[#febc2e]';
-                                }
-                            }
+                            $rows = $top[$tabKey] ?? [];
+                            $rowMax = max(1, (int) (collect($rows)->max('total') ?? 1));
                         @endphp
-
-                        <div class="log-entry-row group border-b border-b-neutral-900/80 border-l-2 border-neutral-900 transition-all duration-100 hover:bg-white/[0.012] {{ $borderAccent }}"
-                            data-log-id="{{ $log->id }}">
-                            <div class="px-3 py-2.5">
-                                <button class="flex w-full items-start text-left" type="button"
-                                    onclick="toggleLogContext('{{ $logId }}')">
-                                    <div class="flex w-5 shrink-0 flex-col items-center gap-0 pt-0.5">
-                                        <span class="{{ $graphColor }} text-[11px] font-bold leading-none">*</span>
-                                        @if (!$loop->last)
-                                            <span class="mt-0.5 text-[11px] leading-none text-neutral-800">|</span>
-                                        @endif
-                                    </div>
-
-                                    <div class="min-w-0 flex-1 space-y-1.5 pl-2">
-                                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                            <span
-                                                class="text-[11px] font-bold tracking-wider text-[#febc2e]">{{ $commitHash }}</span>
-                                            <span class="select-none text-[10px] text-neutral-700">|</span>
-                                            <span
-                                                class="text-[11px] text-neutral-500">{{ $log->created_at?->format('Y-m-d') }}</span>
-                                            <span
-                                                class="text-[10px] text-neutral-700">{{ $log->created_at?->format('H:i:s') }}</span>
-                                            <span
-                                                class="inline-flex items-center rounded border px-1.5 py-px text-[10px] font-bold uppercase leading-tight tracking-widest {{ $evColor }}">{{ $log->event }}</span>
-                                            @if (in_array($activeCategory, ['api', 'data'], true) && $statusCode !== null)
-                                                <span class="font-mono text-[11px] font-bold {{ $statusColor }}">HTTP
-                                                    {{ $statusCode }}</span>
-                                            @endif
-                                        </div>
-
-                                        <div class="flex flex-wrap items-center gap-x-2 gap-y-px text-[11px]">
-                                            <span class="select-none text-neutral-600">Author:</span>
-                                            <span
-                                                class="font-semibold text-white">{{ $log->user?->name ?? 'system' }}</span>
-                                            @if ($log->user?->email)
-                                                <span class="text-neutral-600">&lt;{{ $log->user->email }}&gt;</span>
-                                            @endif
-                                            @if ($log->ip_address)
-                                                <span class="select-none text-neutral-700">|</span>
-                                                <span
-                                                    class="font-mono text-[10px] text-[#28c840]/70">{{ $log->ip_address }}</span>
-                                            @endif
-                                        </div>
-
-                                        <div
-                                            class="border-l border-neutral-800 pl-1 text-[11px] leading-snug text-neutral-300">
-                                            {{ $log->description }}
-                                        </div>
-
-                                        @if ($activeCategory === 'data' && is_array($log->context))
-                                            <div
-                                                class="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border border-neutral-800/80 bg-neutral-900/50 px-3 py-1 text-[10px]">
-                                                <span
-                                                    class="font-semibold uppercase tracking-wider text-neutral-600">ctx</span>
-                                                <span class="select-none text-neutral-700">|</span>
-                                                <span>module: <strong
-                                                        class="text-[#57b6f9]">{{ $moduleMeta[$moduleKey] ?? $moduleKey }}</strong></span>
-                                                @if (isset($log->context['action_label']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>action: <strong
-                                                            class="text-sky-400">{{ strtoupper((string) $log->context['action_label']) }}</strong></span>
-                                                @endif
-                                                @if (isset($log->context['path']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>path: <strong
-                                                            class="text-[#febc2e]">{{ $log->context['path'] }}</strong></span>
-                                                @endif
-                                                @if (isset($log->context['duration_ms']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>latency: <strong
-                                                            class="{{ (int) $log->context['duration_ms'] > 500 ? 'text-[#ff5f57]' : 'text-[#28c840]' }}">{{ $log->context['duration_ms'] }}ms</strong></span>
-                                                @endif
-                                                @if (isset($log->context['target']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>target: <strong
-                                                            class="text-[#febc2e]">{{ strtoupper((string) $log->context['target']) }}</strong></span>
-                                                @endif
-                                                @if (array_key_exists('previous_status', $log->context) && array_key_exists('new_status', $log->context))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>status: <strong
-                                                            class="text-[#ff5f57]">{{ $log->context['previous_status'] ?? false ? 'aktif' : 'nonaktif' }}</strong>
-                                                        <span class="mx-0.5 text-neutral-600">&rarr;</span>
-                                                        <strong
-                                                            class="text-[#28c840]">{{ $log->context['new_status'] ?? false ? 'aktif' : 'nonaktif' }}</strong></span>
-                                                @endif
-                                                @if (isset($log->context['purpose']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>tujuan: <strong
-                                                            class="text-[#e2c78f]">{{ $log->context['purpose'] }}</strong></span>
-                                                @endif
-                                                @if (isset($log->context['recipient']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>diberikan ke: <strong
-                                                            class="text-[#e2c78f]">{{ $log->context['recipient'] }}</strong></span>
-                                                @endif
-                                            </div>
-                                        @endif
-
-                                        @if ($activeCategory === 'api' && is_array($log->context) && $moduleKey)
-                                            <div
-                                                class="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border border-neutral-800/80 bg-neutral-900/50 px-3 py-1 text-[10px]">
-                                                <span
-                                                    class="font-semibold uppercase tracking-wider text-neutral-600">ctx</span>
-                                                <span class="select-none text-neutral-700">|</span>
-                                                <span>module: <strong
-                                                        class="text-[#57b6f9]">{{ $moduleMeta[$moduleKey] ?? $moduleKey }}</strong></span>
-                                                @if (isset($log->context['method']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>method: <strong
-                                                            class="text-sky-400">{{ strtoupper($log->context['method']) }}</strong></span>
-                                                @endif
-                                                @if (isset($log->context['path']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>path: <strong
-                                                            class="text-[#febc2e]">{{ $log->context['path'] }}</strong></span>
-                                                @endif
-                                                @if (isset($log->context['duration_ms']))
-                                                    <span class="select-none text-neutral-700">|</span>
-                                                    <span>latency: <strong
-                                                            class="{{ (int) $log->context['duration_ms'] > 500 ? 'text-[#ff5f57]' : 'text-[#28c840]' }}">{{ $log->context['duration_ms'] }}ms</strong></span>
-                                                @endif
-                                            </div>
-                                        @endif
-
-                                        @if ($hasContext)
-                                            <div
-                                                class="inline-flex items-center gap-1.5 text-[10px] text-neutral-700 transition-colors hover:text-[#febc2e]">
-                                                <i class="fa-solid fa-chevron-right text-[8px] transition-transform duration-200"
-                                                    id="{{ $logId }}-arrow"></i>
-                                                <span class="font-mono">git show {{ $commitHash }}:context.json</span>
-                                            </div>
-                                        @endif
-                                    </div>
-                                </button>
-
-                                @if ($hasContext)
-                                    <div id="{{ $logId }}" class="ml-7 mt-1.5 hidden">
-                                        <div class="overflow-hidden rounded border border-neutral-800 bg-[#060608]">
-                                            <div
-                                                class="flex items-center justify-between border-b border-neutral-800 bg-[#0e0e10] px-3 py-1.5">
-                                                <div class="flex items-center gap-2 text-[10px]">
-                                                    <i class="fa-solid fa-file-code text-[9px] text-neutral-700"></i>
-                                                    <span class="text-neutral-500">context.json</span>
-                                                    <span class="text-neutral-700">&bull;</span>
-                                                    <span class="text-neutral-700">{{ count($log->context) }} keys</span>
-                                                </div>
-                                                <button type="button" onclick="copyJson('json-{{ $log->id }}')"
-                                                    id="copy-json-btn-{{ $log->id }}"
-                                                    class="cursor-pointer text-[9px] text-neutral-600 transition-colors hover:text-[#febc2e]">
-                                                    <i class="fa-regular fa-copy"></i> copy
-                                                </button>
-                                            </div>
-                                            <div class="overflow-x-auto p-3" id="json-{{ $log->id }}">
-                                                <pre class="whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-[#28c840]">{{ json_encode($log->context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endif
+                        <div data-top-panel="{{ $tabKey }}" class="{{ $loop->first ? '' : 'hidden' }}">
+                            <div
+                                class="flex items-center justify-between border-b border-black/8 pb-2 pt-2 text-[11px] text-smoke/70">
+                                <span>{{ $tabLabel }}</span>
+                                <span>Jumlah log <i class="fa-solid fa-arrow-down text-[9px]"></i></span>
                             </div>
+                            @forelse ($rows as $label => $row)
+                                @php
+                                    $rate = $row['total'] > 0 ? round($row['success'] / $row['total'] * 100) : 0;
+                                    $rateClass = match (true) {
+                                        $rate >= 95 => 'bg-emerald-500/12 text-emerald-700',
+                                        $rate >= 70 => 'bg-amber-500/15 text-amber-700',
+                                        default => 'bg-red-500/12 text-red-700',
+                                    };
+                                @endphp
+                                <div class="border-b border-black/5 py-2.5">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fa-regular fa-rectangle-list text-sky-600"></i>
+                                        <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-ivory"
+                                            title="{{ $label }}">{{ $tabKey === 'module' ? $moduleMeta[$label] ?? $label : $label }}</span>
+                                        <span class="font-mono text-[12px] text-ivory">{{ number_format($row['total']) }} log</span>
+                                        <span class="rounded px-1.5 py-0.5 text-[11px] font-semibold {{ $rateClass }}">{{ $rate }}% sukses</span>
+                                    </div>
+
+                                    <div class="mt-2 h-2 w-full rounded-full bg-black/6">
+                                        <div class="flex h-2 overflow-hidden rounded-full"
+                                            style="width: {{ max(4, round($row['total'] / $rowMax * 100)) }}%">
+                                            @if ($row['success'] > 0)
+                                                <div class="bg-emerald-400" style="width: {{ round($row['success'] / $row['total'] * 100, 2) }}%"></div>
+                                            @endif
+                                            @if ($row['warning'] > 0)
+                                                <div class="bg-amber-400" style="width: {{ round($row['warning'] / $row['total'] * 100, 2) }}%"></div>
+                                            @endif
+                                            @if ($row['error'] > 0)
+                                                <div class="bg-red-500" style="width: {{ round($row['error'] / $row['total'] * 100, 2) }}%"></div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 font-mono text-[11px]">
+                                        <span class="{{ $row['success'] > 0 ? 'font-semibold text-emerald-700' : 'text-smoke/40' }}">Sukses {{ number_format($row['success']) }}</span>
+                                        <span class="{{ $row['warning'] > 0 ? 'font-semibold text-amber-700' : 'text-smoke/40' }}">4xx {{ number_format($row['warning']) }}</span>
+                                        <span class="{{ $row['error'] > 0 ? 'font-semibold text-red-700' : 'text-smoke/40' }}">Error {{ number_format($row['error']) }}</span>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="py-6 text-center text-xs text-smoke/60">Belum ada data.</p>
+                            @endforelse
                         </div>
-                    @empty
-                        <div class="flex flex-col items-center justify-center gap-3 py-20 text-center">
-                            <div class="select-none font-mono text-4xl font-bold text-neutral-800">( )</div>
-                            <p class="font-mono text-sm text-neutral-500">
-                                <span class="text-[#ff5f57]">fatal:</span> no commits found in
-                                <span class="text-[#57b6f9]">'{{ $activeCategory }}'</span>
-                            </p>
-                            <p class="text-xs text-neutral-700">Belum ada log aktivitas yang tercatat.</p>
+                    @endforeach
+                </div>
+
+                {{-- Tile map (seperti "Hosts Tile Map") --}}
+                <div class="rounded-md border border-black/10 bg-white p-4">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-[13px] font-semibold text-ivory">Tile Map</p>
+                        <div class="flex items-center gap-2 text-[11px] text-smoke">
+                            OK
+                            <span
+                                class="h-2 w-28 rounded-full bg-gradient-to-r from-emerald-400 via-amber-300 to-red-500"></span>
+                            Error
                         </div>
-                    @endforelse
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 rounded border border-dashed border-black/10 p-3">
+                        @forelse ($tiles as $tile)
+                            <span class="h-3.5 w-3.5 rounded-[2px] {{ $tile['class'] }}"
+                                title="{{ $tile['title'] }}"></span>
+                        @empty
+                            <span class="text-xs text-smoke/60">Belum ada log.</span>
+                        @endforelse
+                    </div>
+                    <p class="mt-2 text-center text-[12px] text-smoke">{{ count($tiles) }} log di halaman ini</p>
                 </div>
             </div>
-
-            <!-- Pagination (Fixed) -->
-            @if ($logs->hasPages())
-                <div class="border-t border-neutral-800 bg-[#111113] px-5 py-3 shrink-0">
-                    <div class="git-terminal-pagination">
-                        {{ $logs->links() }}
-                    </div>
-                </div>
-            @endif
         </div>
     </section>
 
     @push('scripts')
         <script>
             function toggleLogContext(id) {
-                const el = document.getElementById(id);
-                const arrow = document.getElementById(id + '-arrow');
+                const row = document.getElementById(id);
 
-                if (!el) return;
+                if (!row) return;
 
-                const willShow = el.classList.contains('hidden');
-
-                el.classList.toggle('hidden', !willShow);
-
-                if (arrow) {
-                    arrow.classList.toggle('rotate-90', willShow);
-                }
+                row.classList.toggle('hidden');
             }
 
             function copyJson(containerId) {
                 const el = document.getElementById(containerId);
-                const id = containerId.replace('json-', '');
-                const btn = document.getElementById('copy-json-btn-' + id);
+                const btn = document.getElementById('copy-json-btn-' + containerId.replace('json-', ''));
 
                 if (!el) return;
 
-                const text = el.querySelector('pre')?.textContent ?? '';
-
-                navigator.clipboard?.writeText(text).then(() => {
+                navigator.clipboard?.writeText(el.querySelector('pre')?.textContent ?? '').then(() => {
                     if (!btn) return;
 
                     const original = btn.innerHTML;
 
-                    btn.innerHTML = '<i class="fa-solid fa-check"></i> copied';
-                    btn.classList.add('text-[#28c840]');
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin';
 
                     setTimeout(() => {
                         btn.innerHTML = original;
-                        btn.classList.remove('text-[#28c840]');
                     }, 2000);
                 });
             }
 
-            document.addEventListener('DOMContentLoaded', () => {
-                const copyBtn = document.getElementById('btn-copy-terminal');
-                const copyText = document.getElementById('copy-terminal-text');
+            function copyRow(button) {
+                const row = button.closest('.log-entry-row');
+                const text = row?.querySelector('[data-log-text]')?.innerText.replace(/\s+/g, ' ').trim() ?? '';
 
-                if (copyBtn) {
-                    copyBtn.addEventListener('click', () => {
-                        const rows = document.querySelectorAll('.log-entry-row');
-                        const output = Array.from(rows)
-                            .filter((row) => row.style.display !== 'none')
-                            .map((row) => row.innerText.replace(/\n\s*\n/g, '\n').trim())
-                            .join('\n' + '-'.repeat(60) + '\n');
+                navigator.clipboard?.writeText(text);
+            }
 
-                        navigator.clipboard?.writeText(output);
+            document.querySelectorAll('[data-top-tab]').forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('[data-top-tab]').forEach((other) => {
+                        const active = other === tab;
 
-                        if (copyText) {
-                            copyText.textContent = 'Copied!';
-                            copyBtn.classList.add('text-[#28c840]');
-
-                            setTimeout(() => {
-                                copyText.textContent = 'Copy';
-                                copyBtn.classList.remove('text-[#28c840]');
-                            }, 2000);
-                        }
+                        other.classList.toggle('bg-sky-500/15', active);
+                        other.classList.toggle('text-sky-700', active);
+                        other.classList.toggle('text-smoke', !active);
                     });
-                }
+
+                    document.querySelectorAll('[data-top-panel]').forEach((panel) => {
+                        panel.classList.toggle('hidden', panel.dataset.topPanel !== tab.dataset.topTab);
+                    });
+                });
             });
         </script>
     @endpush

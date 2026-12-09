@@ -39,22 +39,36 @@ class AuthenticateApiWithKey
             $failedAttempts = RateLimiter::hit($throttleKey, $lockoutSeconds);
 
             // Dicatat sekali saat batas tercapai (awal lockout), bukan di setiap request yang ditolak sesudahnya.
+            // Ditunda sampai response selesai supaya muncul SETELAH log api_request dari request yang memicunya;
+            // kalau tidak, di daftar terbaru-dulu lockout tampak terjadi satu request lebih awal.
             if ($failedAttempts === $maxAttempts) {
                 $ip = (string) $request->ip();
 
-                app(SystemActivityLogger::class)->log(
-                    category: 'api',
-                    event: 'ip_lockout',
-                    description: "IP {$ip} diblokir sementara karena {$failedAttempts}x API key salah.",
-                    subject: 'keamanan',
-                    request: $request,
-                    context: [
-                        'ip' => $ip,
-                        'failed_attempts' => $failedAttempts,
-                        'lockout_seconds' => $lockoutSeconds,
-                        'path' => '/'.$request->path(),
-                    ],
-                );
+                $logged = false;
+
+                // Flag $logged: pada aplikasi yang dipakai ulang antar request (mis. test, Octane) callback
+                // terminating bisa terpanggil lagi di request berikutnya; tiap callback cukup jalan sekali.
+                app()->terminating(function () use (&$logged, $request, $ip, $failedAttempts, $lockoutSeconds) {
+                    if ($logged) {
+                        return;
+                    }
+
+                    $logged = true;
+
+                    app(SystemActivityLogger::class)->log(
+                        category: 'api',
+                        event: 'ip_lockout',
+                        description: "IP {$ip} diblokir sementara karena {$failedAttempts}x API key salah.",
+                        subject: 'keamanan',
+                        request: $request,
+                        context: [
+                            'ip' => $ip,
+                            'failed_attempts' => $failedAttempts,
+                            'lockout_seconds' => $lockoutSeconds,
+                            'path' => '/'.$request->path(),
+                        ],
+                    );
+                });
             }
 
             throw new ApiException(403, 'FORBIDDEN', 'API key tidak valid.');

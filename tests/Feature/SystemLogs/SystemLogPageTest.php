@@ -46,22 +46,22 @@ test('superadmin can access login api and data log pages', function () {
     $this->actingAs($user)
         ->get(route('system-logs.show', ['category' => 'login']))
         ->assertSuccessful()
-        ->assertSee('System Log')
-        ->assertSee('Login');
+        ->assertSeeText('System Log')
+        ->assertSeeText('Login');
 
     $this->actingAs($user)
         ->get(route('system-logs.show', ['category' => 'api']))
         ->assertSuccessful()
-        ->assertSee('API')
-        ->assertSee('Banner')
-        ->assertSee('/api/v1/banner');
+        ->assertSeeText('API')
+        ->assertSeeText('Banner')
+        ->assertSeeText('/api/v1/banner');
 
     $this->actingAs($user)
         ->get(route('system-logs.show', ['category' => 'data']))
         ->assertSuccessful()
-        ->assertSee('Data')
-        ->assertSee('Client Area Development diaktifkan.')
-        ->assertSee('System Settings');
+        ->assertSeeText('Data')
+        ->assertSeeText('Client Area Development diaktifkan.')
+        ->assertSeeText('System Settings');
 });
 
 test('superadmin can filter api logs by module category', function () {
@@ -100,8 +100,8 @@ test('superadmin can filter api logs by module category', function () {
     $this->actingAs($user)
         ->get(route('system-logs.show', ['category' => 'api', 'module' => 'banner']))
         ->assertSuccessful()
-        ->assertSee('/api/v1/banner')
-        ->assertDontSee('/api/v1/privacy-policy');
+        ->assertSeeText('/api/v1/banner')
+        ->assertDontSeeText('/api/v1/privacy-policy');
 });
 
 test('admin users cannot access system log pages', function () {
@@ -148,8 +148,8 @@ test('superadmin can filter data logs by module category', function () {
     $this->actingAs($user)
         ->get(route('system-logs.show', ['category' => 'data', 'module' => 'banner']))
         ->assertSuccessful()
-        ->assertSee('/banner')
-        ->assertDontSee('/user-management/1');
+        ->assertSeeText('/banner')
+        ->assertDontSeeText('/user-management/1');
 });
 
 test('superadmin can filter logs by search keyword, event and date range', function () {
@@ -176,22 +176,22 @@ test('superadmin can filter logs by search keyword, event and date range', funct
 
     $route = fn (array $query) => route('system-logs.show', ['category' => 'data'] + $query);
 
-    $this->actingAs($user)->get($route(['q' => 'Budi']))
+    $this->actingAs($user)->get($route(['q' => 'Budi', 'date_from' => '2026-01-01']))
         ->assertSuccessful()
-        ->assertSee('Log lama tambah banner.')
-        ->assertDontSee('Log baru hapus banner.');
+        ->assertSeeText('Log lama tambah banner.')
+        ->assertDontSeeText('Log baru hapus banner.');
 
-    $this->actingAs($user)->get($route(['q' => '10.0.0.2']))
-        ->assertSee('Log baru hapus banner.')
-        ->assertDontSee('Log lama tambah banner.');
+    $this->actingAs($user)->get($route(['q' => '10.0.0.2', 'date_from' => '2026-01-01']))
+        ->assertSeeText('Log baru hapus banner.')
+        ->assertDontSeeText('Log lama tambah banner.');
 
-    $this->actingAs($user)->get($route(['event' => 'data_delete']))
-        ->assertSee('Log baru hapus banner.')
-        ->assertDontSee('Log lama tambah banner.');
+    $this->actingAs($user)->get($route(['event' => 'data_delete', 'date_from' => '2026-01-01']))
+        ->assertSeeText('Log baru hapus banner.')
+        ->assertDontSeeText('Log lama tambah banner.');
 
     $this->actingAs($user)->get($route(['date_from' => '2026-01-01', 'date_to' => '2026-01-31']))
-        ->assertSee('Log lama tambah banner.')
-        ->assertDontSee('Log baru hapus banner.');
+        ->assertSeeText('Log lama tambah banner.')
+        ->assertDontSeeText('Log baru hapus banner.');
 
     $this->actingAs($user)->get($route(['date_from' => '2026-02-01', 'date_to' => '2026-01-01']))
         ->assertSessionHasErrors('date_to');
@@ -218,8 +218,8 @@ test('superadmin can filter logs by time range within a day', function () {
             'date_to' => '2026-01-10T12:00',
         ]))
         ->assertSuccessful()
-        ->assertSee('Log pagi.')
-        ->assertDontSee('Log sore.');
+        ->assertSeeText('Log pagi.')
+        ->assertDontSeeText('Log sore.');
 });
 
 test('superadmin can filter api logs by status code', function () {
@@ -240,16 +240,137 @@ test('superadmin can filter api logs by status code', function () {
         ->get(route('system-logs.show', ['category' => 'api', 'status' => $status]));
 
     $get('404')->assertSuccessful()
-        ->assertSee('/api/v1/missing')
-        ->assertDontSee('/api/v1/ok')
-        ->assertDontSee('/api/v1/broken');
+        ->assertSeeText('/api/v1/missing')
+        ->assertDontSeeText('/api/v1/ok')
+        ->assertDontSeeText('/api/v1/broken');
 
-    $get('5xx')->assertSee('/api/v1/broken')
-        ->assertDontSee('/api/v1/missing')
-        ->assertDontSee('/api/v1/ok');
+    $get('5xx')->assertSeeText('/api/v1/broken')
+        ->assertDontSeeText('/api/v1/missing')
+        ->assertDontSeeText('/api/v1/ok');
 
-    $get('4xx')->assertSee('/api/v1/missing')
-        ->assertDontSee('/api/v1/broken');
+    $get('4xx')->assertSeeText('/api/v1/missing')
+        ->assertDontSeeText('/api/v1/broken');
 
     $get('abc')->assertSessionHasErrors('status');
+});
+
+test('system log page shows only today by default and lets you browse by day', function () {
+    $user = User::factory()->superadmin()->create();
+
+    foreach ([
+        'Log hari ini.' => now(),
+        'Log kemarin.' => now()->subDay(),
+        'Log tiga hari lalu.' => now()->subDays(3),
+    ] as $description => $at) {
+        SystemActivityLog::create([
+            'category' => 'data', 'subject' => 'banner', 'event' => 'data_update',
+            'description' => $description, 'created_at' => $at,
+        ]);
+    }
+
+    $show = fn (array $query = []) => $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'data'] + $query));
+
+    $show()->assertSuccessful()
+        ->assertSeeText('Log hari ini.')
+        ->assertDontSeeText('Log kemarin.')
+        ->assertDontSeeText('Log tiga hari lalu.')
+        ->assertSeeText('Tanggal');
+
+    $show(['date' => now()->subDay()->toDateString()])
+        ->assertSeeText('Log kemarin.')
+        ->assertDontSeeText('Log hari ini.')
+        ->assertSee(route('system-logs.show', ['category' => 'data', 'date' => now()->toDateString()]), false);
+
+    $show(['date' => now()->subDays(3)->toDateString()])
+        ->assertSeeText('Log tiga hari lalu.')
+        ->assertDontSeeText('Log kemarin.');
+});
+
+test('system log day view falls back to today for a future date and rejects bad dates', function () {
+    $user = User::factory()->superadmin()->create();
+
+    SystemActivityLog::create(['category' => 'login', 'event' => 'login', 'description' => 'Masuk hari ini.']);
+
+    $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'login', 'date' => now()->addDays(5)->toDateString()]))
+        ->assertSuccessful()
+        ->assertSeeText('Masuk hari ini.');
+
+    $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'login', 'date' => 'bukan-tanggal']))
+        ->assertSessionHasErrors('date');
+});
+
+test('system log module counts and events follow the selected day', function () {
+    $user = User::factory()->superadmin()->create();
+
+    SystemActivityLog::create(['category' => 'data', 'subject' => 'banner', 'event' => 'data_create', 'description' => 'a', 'created_at' => now()->subDay()]);
+    SystemActivityLog::create(['category' => 'data', 'subject' => 'glosarium', 'event' => 'data_delete', 'description' => 'b']);
+
+    $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'data']))
+        ->assertSeeText('data_delete')
+        ->assertDontSeeText('data_create');
+});
+
+test('system log histogram buckets volume and errors across the selected day', function () {
+    $user = User::factory()->superadmin()->create();
+    $day = now()->subDay()->startOfDay();
+
+    foreach ([[8, 200], [8, 500], [8, 404], [15, 200]] as [$hour, $status]) {
+        SystemActivityLog::create([
+            'category' => 'api', 'subject' => 'banner', 'event' => 'api_request', 'description' => 'GET /api/v1/banner',
+            'context' => ['status_code' => $status], 'created_at' => $day->copy()->setTime($hour, 5),
+        ]);
+    }
+
+    $histogram = SystemActivityLog::query()->where('category', 'api')
+        ->histogram($day->copy(), $day->copy()->endOfDay(), 24);
+
+    $byHour = collect($histogram['buckets'])->mapWithKeys(fn ($b) => [(int) date('G', $b['start']) => $b]);
+
+    expect($histogram['buckets'])->toHaveCount(24)
+        ->and(array_sum(array_column($histogram['buckets'], 'total')))->toBe(4)
+        ->and($byHour[8]['total'])->toBe(3)
+        ->and($byHour[8]['errors'])->toBe(2)
+        ->and($byHour[15]['errors'])->toBe(0);
+
+    $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'api', 'date' => $day->toDateString()]))
+        ->assertSuccessful()
+        ->assertSee('id="log-histogram"', false)
+        ->assertSeeText('Volume log');
+});
+
+test('system log top panel breaks each item down by success, 4xx and error', function () {
+    $user = User::factory()->superadmin()->create(['name' => 'Budi Top']);
+
+    foreach ([[200, 'banner', '10.0.0.1', $user->id], [200, 'banner', '10.0.0.1', $user->id], [404, 'banner', '10.0.0.1', null], [500, 'glosarium', '10.0.0.2', null]] as [$status, $module, $ip, $userId]) {
+        SystemActivityLog::create([
+            'category' => 'api', 'subject' => $module, 'event' => 'api_request', 'description' => 'GET x',
+            'ip_address' => $ip, 'user_id' => $userId, 'context' => ['status_code' => $status],
+        ]);
+    }
+
+    SystemActivityLog::create(['category' => 'api', 'subject' => 'keamanan', 'event' => 'ip_lockout', 'description' => 'IP diblokir', 'ip_address' => '10.0.0.1']);
+
+    $breakdown = SystemActivityLog::query()->where('category', 'api')->breakdown(['event', 'ip_address', 'user_name', 'subject']);
+
+    expect($breakdown['event']['api_request'])->toBe(['total' => 4, 'success' => 2, 'warning' => 1, 'error' => 1])
+        ->and($breakdown['event']['ip_lockout'])->toBe(['total' => 1, 'success' => 0, 'warning' => 0, 'error' => 1])
+        ->and($breakdown['ip_address']['10.0.0.1'])->toBe(['total' => 4, 'success' => 2, 'warning' => 1, 'error' => 1])
+        ->and($breakdown['user_name']['Budi Top']['success'])->toBe(2)
+        ->and($breakdown['user_name']['system']['total'])->toBe(3)
+        ->and($breakdown['subject']['glosarium']['error'])->toBe(1)
+        ->and(array_key_first($breakdown['ip_address']))->toBe('10.0.0.1');
+
+    $this->actingAs($user)
+        ->get(route('system-logs.show', ['category' => 'api']))
+        ->assertSuccessful()
+        ->assertSeeText('Sukses 2')
+        ->assertSeeText('4xx 1')
+        ->assertSeeText('Error 1')
+        ->assertSeeText('system')
+        ->assertSeeText('% sukses');
 });

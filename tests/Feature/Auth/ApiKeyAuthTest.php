@@ -106,3 +106,19 @@ test('a lockout is logged once with the ip_lockout event', function () {
         ->and($lockouts->first()->ip_address)->toBe('127.0.0.1')
         ->and($lockouts->first()->context['failed_attempts'])->toBe(2);
 });
+
+test('the lockout log appears after the request that triggered it', function () {
+    config()->set('api-auth.key_hash', hash('sha256', 'valid-api-key'));
+    config()->set('api-auth.max_failed_attempts', 2);
+
+    foreach (range(1, 3) as $attempt) {
+        $this->getJson('/api/v1/banner', ['X-API-Key' => 'wrong-key', 'X-Client-Type' => 'mobile-app']);
+    }
+
+    // Terbaru lebih dulu: 429 (percobaan 3), lockout, 403 pemicu (percobaan 2), 403 (percobaan 1).
+    $statuses = \App\Models\SystemActivityLog::query()->where('category', 'api')->get()
+        ->map(fn ($log) => $log->event === 'ip_lockout' ? 'lockout' : $log->context['status_code'])
+        ->all();
+
+    expect($statuses)->toBe([429, 'lockout', 403, 403]);
+});

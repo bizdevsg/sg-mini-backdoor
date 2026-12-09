@@ -99,6 +99,22 @@ class SystemActivityLogStore
     }
 
     /**
+     * Jumlah entri per hari (terbaru dulu), dihitung dari jumlah baris file tanpa decode JSON.
+     *
+     * @return array<string, int>
+     */
+    public function dayCounts(string $category, int $limit = 14): array
+    {
+        $counts = [];
+
+        foreach (array_slice($this->files($category), 0, $limit, true) as $date => $path) {
+            $counts[$date] = substr_count((string) file_get_contents($path), "\n");
+        }
+
+        return $counts;
+    }
+
+    /**
      * Hapus file harian yang lebih tua dari N hari.
      *
      * @return int jumlah file yang dihapus

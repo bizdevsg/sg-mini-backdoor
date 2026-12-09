@@ -158,6 +158,99 @@ class SystemActivityLogQuery
     }
 
     /**
+     * Histogram volume log untuk jendela waktu tertentu, dibagi rata menjadi ~$buckets batang.
+     *
+     * @return array{size: int, buckets: list<array{start: int, total: int, errors: int}>}
+     */
+    public function histogram(Carbon $from, Carbon $to, int $buckets = 48): array
+    {
+        $origin = $from->timestamp;
+        $span = max(1, $to->timestamp - $origin);
+        $size = max(60, (int) ceil($span / $buckets));
+        $count = (int) ceil($span / $size);
+
+        $result = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $result[] = ['start' => $origin + $i * $size, 'total' => 0, 'errors' => 0];
+        }
+
+        foreach ($this->scan() as $row) {
+            $index = intdiv(strtotime((string) $row['created_at']) - $origin, $size);
+
+            if ($index < 0 || $index >= $count) {
+                continue;
+            }
+
+            $result[$index]['total']++;
+            $result[$index]['errors'] += self::classify($row) === 'success' ? 0 : 1;
+        }
+
+        return ['size' => $size, 'buckets' => $result];
+    }
+
+    /**
+     * Kelompokkan hasil sebuah log: 'success' (2xx/3xx atau event biasa), 'warning' (4xx),
+     * atau 'error' (5xx, atau event gagal/ditolak/lockout tanpa status HTTP).
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function classify(array $row): string
+    {
+        $status = $row['context']['status_code'] ?? null;
+
+        if (is_numeric($status)) {
+            return match (true) {
+                $status >= 500 => 'error',
+                $status >= 400 => 'warning',
+                default => 'success',
+            };
+        }
+
+        return preg_match('/fail|error|reject|lockout/i', (string) ($row['event'] ?? '')) === 1 ? 'error' : 'success';
+    }
+
+    /**
+     * Rincian hasil (sukses/warning/error) per nilai field, terbanyak lebih dulu.
+     * Field user_name yang kosong dihitung sebagai "system".
+     *
+     * @param  list<string>  $fields
+     * @return array<string, array<string, array{total: int, success: int, warning: int, error: int}>>
+     */
+    public function breakdown(array $fields, int $limit = 8): array
+    {
+        $result = array_fill_keys($fields, []);
+
+        foreach ($this->scan() as $row) {
+            $kind = self::classify($row);
+
+            foreach ($fields as $field) {
+                $value = $row[$field] ?? null;
+
+                if (($value === null || $value === '') && $field === 'user_name') {
+                    $value = 'system';
+                }
+
+                if ($value === null || $value === '') {
+                    continue;
+                }
+
+                $key = (string) $value;
+                $result[$field][$key] ??= ['total' => 0, 'success' => 0, 'warning' => 0, 'error' => 0];
+                $result[$field][$key]['total']++;
+                $result[$field][$key][$kind]++;
+            }
+        }
+
+        foreach ($result as &$rows) {
+            uasort($rows, fn (array $a, array $b) => $b['total'] <=> $a['total']);
+            $rows = array_slice($rows, 0, $limit, true);
+        }
+
+        return $result;
+    }
+
+    /**
      * Hitung nilai unik per field dalam satu kali baca file.
      *
      * @param  list<string>  $fields

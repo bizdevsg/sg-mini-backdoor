@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SystemActivityLog;
+use App\Support\SystemActivityLogStore;
 use App\Support\SystemActivitySubjectCatalog;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,7 @@ class SystemLogController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'event' => ['nullable', 'string', 'max:100'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'status' => ['nullable', 'regex:/^([2-5]xx|[1-5]\d{2})$/'],
@@ -65,20 +67,68 @@ class SystemLogController extends Controller
             $logsQuery->statusBetween($base, $base + ($isGroup ? 100 : 1));
         }
 
-        if ($dateFrom !== '') {
-            $logsQuery->from(Carbon::parse($dateFrom)->startOfMinute());
+        // Default tampilan per hari (hari ini). Rentang manual (since/until) menggantikan mode harian.
+        $rangeMode = $dateFrom !== '' || $dateTo !== '';
+        $day = Carbon::parse($filters['date'] ?? today()->toDateString())->startOfDay();
+
+        if ($day->isFuture()) {
+            $day = today();
         }
 
-        if ($dateTo !== '') {
-            $to = Carbon::parse($dateTo);
+        // Jendela waktu yang dipakai daftar, ringkasan, dan filter modul/event: satu hari, atau rentang kustom.
+        $window = function ($query) use ($rangeMode, $day, $dateFrom, $dateTo) {
+            if (! $rangeMode) {
+                return $query->from($day->copy()->startOfDay())->to($day->copy()->endOfDay());
+            }
 
-            // Tanpa jam (hanya tanggal) = sampai akhir hari; dengan jam = sampai akhir menit itu.
-            $logsQuery->to(strlen($dateTo) > 10 ? $to->endOfMinute() : $to->endOfDay());
+            if ($dateFrom !== '') {
+                $query->from(Carbon::parse($dateFrom)->startOfMinute());
+            }
+
+            if ($dateTo !== '') {
+                $to = Carbon::parse($dateTo);
+
+                // Tanpa jam (hanya tanggal) = sampai akhir hari; dengan jam = sampai akhir menit itu.
+                $query->to(strlen($dateTo) > 10 ? $to->endOfMinute() : $to->endOfDay());
+            }
+
+            return $query;
+        };
+
+        $window($logsQuery);
+
+        $facets = $window(SystemActivityLog::query()->where('category', $category))
+            ->facets(['event', 'subject', 'user_name', 'ip_address']);
+
+        $histFrom = $rangeMode
+            ? ($dateFrom !== '' ? Carbon::parse($dateFrom) : Carbon::parse($dateTo)->subDay())
+            : $day->copy()->startOfDay();
+        $histTo = $rangeMode
+            ? ($dateTo !== '' ? Carbon::parse($dateTo) : now())
+            : $day->copy()->endOfDay();
+
+        if ($histTo->lessThanOrEqualTo($histFrom)) {
+            $histTo = $histFrom->copy()->addDay();
         }
 
-        $facets = SystemActivityLog::query()
-            ->where('category', $category)
-            ->facets(['event', 'subject']);
+        $breakdown = $window(SystemActivityLog::query()->where('category', $category))
+            ->breakdown(['event', 'ip_address', 'user_name', 'subject']);
+
+        $top = [
+            'event' => $breakdown['event'],
+            'ip' => $breakdown['ip_address'],
+            'user' => $breakdown['user_name'],
+            'module' => $breakdown['subject'],
+        ];
+
+        $stats = [
+            'total' => array_sum($facets['event']),
+            'users' => count($facets['user_name']),
+            'ips' => count($facets['ip_address']),
+            'errors' => in_array($category, ['api', 'data'], true)
+                ? $window(SystemActivityLog::query()->where('category', $category))->statusBetween(400, 600)->count()
+                : null,
+        ];
 
         $eventOptions = array_keys($facets['event']);
 
@@ -123,6 +173,17 @@ class SystemLogController extends Controller
                 'Kode' => ['200' => '200', '201' => '201', '302' => '302', '401' => '401', '403' => '403', '404' => '404', '419' => '419', '422' => '422', '429' => '429', '500' => '500', '503' => '503'],
             ],
             'activeEvent' => $activeEvent,
+            'top' => $top,
+            'stats' => $stats,
+            'histogram' => (clone $logsQuery)->histogram($histFrom, $histTo),
+            'histFrom' => $histFrom,
+            'histTo' => $histTo,
+            'day' => $day->toDateString(),
+            'prevDay' => $day->copy()->subDay()->toDateString(),
+            'nextDay' => $day->isToday() ? null : $day->copy()->addDay()->toDateString(),
+            'isToday' => $day->isToday(),
+            'rangeMode' => $rangeMode,
+            'dayCounts' => app(SystemActivityLogStore::class)->dayCounts($category),
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
             'eventOptions' => $eventOptions,
