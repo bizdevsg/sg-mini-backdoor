@@ -105,10 +105,9 @@ class DashboardController extends Controller
         $lockouts = SystemActivityLog::query()
             ->where('category', 'api')
             ->where('event', 'ip_lockout')
-            ->where('created_at', '>=', now()->subDay())
-            ->whereNotNull('ip_address')
-            ->latest()
-            ->get(['ip_address', 'created_at']);
+            ->from(now()->subDay())
+            ->get()
+            ->filter(fn (SystemActivityLog $log) => $log->ip_address !== null);
 
         $grouped = $lockouts->groupBy('ip_address');
 

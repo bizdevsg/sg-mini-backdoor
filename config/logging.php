@@ -21,6 +21,15 @@ return [
     'default' => env('LOG_CHANNEL', 'stack'),
 
     /*
+    | System Logs (menu admin) disimpan sebagai file harian di storage/logs/activity
+    | (atau SYSTEM_LOG_PATH bila diisi). File lebih tua dari retensi (hari) dihapus
+    | otomatis oleh `system-logs:prune`.
+    */
+    'activity_path' => env('SYSTEM_LOG_PATH'),
+
+    'activity_retention_days' => (int) env('SYSTEM_LOG_RETENTION_DAYS', 90),
+
+    /*
     |--------------------------------------------------------------------------
     | Deprecations Log Channel
     |--------------------------------------------------------------------------
@@ -54,7 +63,7 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => explode(',', (string) env('LOG_STACK', 'daily')),
             'ignore_exceptions' => false,
         ],
 

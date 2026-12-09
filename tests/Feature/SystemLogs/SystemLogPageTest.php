@@ -14,7 +14,7 @@ test('guests are redirected to login when accessing system log pages', function 
 test('superadmin can access login api and data log pages', function () {
     $user = User::factory()->superadmin()->create();
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'api',
         'subject' => 'banner',
@@ -29,7 +29,7 @@ test('superadmin can access login api and data log pages', function () {
         ],
     ]);
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'data',
         'subject' => 'client-area',
@@ -67,7 +67,7 @@ test('superadmin can access login api and data log pages', function () {
 test('superadmin can filter api logs by module category', function () {
     $user = User::factory()->superadmin()->create();
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'api',
         'subject' => 'banner',
@@ -82,7 +82,7 @@ test('superadmin can filter api logs by module category', function () {
         ],
     ]);
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'api',
         'subject' => 'privacy-policy',
@@ -115,7 +115,7 @@ test('admin users cannot access system log pages', function () {
 test('superadmin can filter data logs by module category', function () {
     $user = User::factory()->superadmin()->create();
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'data',
         'subject' => 'banner',
@@ -130,7 +130,7 @@ test('superadmin can filter data logs by module category', function () {
         ],
     ]);
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'data',
         'subject' => 'user-management',
@@ -155,17 +155,17 @@ test('superadmin can filter data logs by module category', function () {
 test('superadmin can filter logs by search keyword, event and date range', function () {
     $user = User::factory()->superadmin()->create(['name' => 'Budi Tester']);
 
-    $old = SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => $user->id,
         'category' => 'data',
         'subject' => 'banner',
         'event' => 'data_create',
         'description' => 'Log lama tambah banner.',
         'ip_address' => '10.0.0.1',
+        'created_at' => '2026-01-10 08:00:00',
     ]);
-    $old->forceFill(['created_at' => '2026-01-10 08:00:00'])->save();
 
-    SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'user_id' => null,
         'category' => 'data',
         'subject' => 'banner',
@@ -201,13 +201,14 @@ test('superadmin can filter logs by time range within a day', function () {
     $user = User::factory()->superadmin()->create();
 
     foreach (['08:00:00' => 'Log pagi.', '15:00:00' => 'Log sore.'] as $time => $description) {
-        SystemActivityLog::query()->create([
+        SystemActivityLog::create([
             'user_id' => $user->id,
             'category' => 'data',
             'subject' => 'banner',
             'event' => 'data_update',
             'description' => $description,
-        ])->forceFill(['created_at' => "2026-01-10 {$time}"])->save();
+            'created_at' => "2026-01-10 {$time}",
+        ]);
     }
 
     $this->actingAs($user)
@@ -225,7 +226,7 @@ test('superadmin can filter api logs by status code', function () {
     $user = User::factory()->superadmin()->create();
 
     foreach ([200 => '/api/v1/ok', 404 => '/api/v1/missing', 500 => '/api/v1/broken'] as $code => $path) {
-        SystemActivityLog::query()->create([
+        SystemActivityLog::create([
             'user_id' => $user->id,
             'category' => 'api',
             'subject' => 'banner',

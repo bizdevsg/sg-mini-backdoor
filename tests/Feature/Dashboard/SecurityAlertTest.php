@@ -10,18 +10,15 @@ uses(LazilyRefreshDatabase::class);
 
 function lockoutLog(string $ip, ?\DateTimeInterface $at = null): void
 {
-    $log = SystemActivityLog::query()->create([
+    SystemActivityLog::create([
         'category' => 'api',
         'subject' => 'keamanan',
         'event' => 'ip_lockout',
         'description' => "IP {$ip} diblokir sementara.",
         'context' => [],
         'ip_address' => $ip,
+        'created_at' => $at,
     ]);
-
-    if ($at) {
-        $log->forceFill(['created_at' => $at])->save();
-    }
 }
 
 test('superadmin dashboard shows recent lockouts with a block button', function () {

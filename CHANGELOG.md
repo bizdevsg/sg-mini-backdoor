@@ -28,6 +28,10 @@
 - Mengabaikan folder koleksi Bruno dan Postman yang belum dilacak Git agar koleksi lokal tidak ikut ditambahkan ke repository.
 
 ### Added
+- Log file Laravel sekarang harian (`laravel-YYYY-MM-DD.log`, default `LOG_STACK=daily`) dan otomatis dihapus setelah `LOG_DAILY_DAYS` hari (default 14).
+- System Logs (menu Login/API/Data) sekarang disimpan sebagai file harian per kategori di `storage/logs/activity/{kategori}/YYYY-MM-DD.log` (satu baris JSON per aktivitas), bukan lagi di tabel database. Lokasi bisa diubah lewat `SYSTEM_LOG_PATH`; kegagalan menulis log tidak lagi menggagalkan request.
+- Command `system-logs:prune` (terjadwal harian 03:30) menghapus file System Logs yang lebih tua dari `SYSTEM_LOG_RETENTION_DAYS` hari (default 90).
+- Migration `move_system_activity_logs_to_files` menyalin data System Logs lama dari tabel `system_activity_logs` ke file harian lalu menghapus tabelnya; tabel baru dihapus setelah semua baris berhasil ditulis.
 - Menambahkan pembatasan percobaan API key salah per IP: setelah batas tercapai (default 10 kali), IP diblokir sementara selama 5 menit dengan respons `429 TOO_MANY_REQUESTS` dan header `Retry-After`; key yang benar pun ditolak selama blokir, dan batasnya dapat diatur lewat `API_KEY_MAX_FAILED_ATTEMPTS` dan `API_KEY_LOCKOUT_SECONDS`.
 - Menambahkan sistem blacklist IP manual untuk API ber-key: IP yang terblokir ditolak `403` sebelum cek origin dan API key, dengan tabel `blocked_ips`, middleware `api.blacklist`, dan pembersihan cache otomatis saat data berubah.
 - Menambahkan event log `ip_lockout` (modul Keamanan di System Logs) yang dicatat sekali saat IP kena blokir sementara karena API key salah berulang, berisi IP, jumlah percobaan, dan path.

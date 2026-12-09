@@ -24,10 +24,7 @@ class SystemLogController extends Controller
             ? (string) $request->query('module', '')
             : '';
 
-        $logsQuery = SystemActivityLog::query()
-            ->with('user:id,name,email')
-            ->where('category', $category)
-            ->latest();
+        $logsQuery = SystemActivityLog::query()->where('category', $category);
 
         if (
             in_array($category, ['api', 'data'], true)
@@ -54,17 +51,7 @@ class SystemLogController extends Controller
             : '';
 
         if ($search !== '') {
-            $like = '%'.addcslashes($search, '\\%_').'%';
-
-            $logsQuery->where(function ($query) use ($like) {
-                $query->where('description', 'like', $like)
-                    ->orWhere('event', 'like', $like)
-                    ->orWhere('ip_address', 'like', $like)
-                    ->orWhereHas('user', function ($userQuery) use ($like) {
-                        $userQuery->where('name', 'like', $like)
-                            ->orWhere('email', 'like', $like);
-                    });
-            });
+            $logsQuery->search($search);
         }
 
         if ($activeEvent !== '') {
@@ -72,34 +59,28 @@ class SystemLogController extends Controller
         }
 
         if ($activeStatus !== '') {
-            if (str_ends_with($activeStatus, 'xx')) {
-                $base = ((int) $activeStatus[0]) * 100;
+            $isGroup = str_ends_with($activeStatus, 'xx');
+            $base = $isGroup ? ((int) $activeStatus[0]) * 100 : (int) $activeStatus;
 
-                $logsQuery->where('context->status_code', '>=', $base)
-                    ->where('context->status_code', '<', $base + 100);
-            } else {
-                $logsQuery->where('context->status_code', (int) $activeStatus);
-            }
+            $logsQuery->statusBetween($base, $base + ($isGroup ? 100 : 1));
         }
 
         if ($dateFrom !== '') {
-            $logsQuery->where('created_at', '>=', Carbon::parse($dateFrom)->startOfMinute());
+            $logsQuery->from(Carbon::parse($dateFrom)->startOfMinute());
         }
 
         if ($dateTo !== '') {
             $to = Carbon::parse($dateTo);
 
             // Tanpa jam (hanya tanggal) = sampai akhir hari; dengan jam = sampai akhir menit itu.
-            $logsQuery->where('created_at', '<=', strlen($dateTo) > 10 ? $to->endOfMinute() : $to->endOfDay());
+            $logsQuery->to(strlen($dateTo) > 10 ? $to->endOfMinute() : $to->endOfDay());
         }
 
-        $eventOptions = SystemActivityLog::query()
+        $facets = SystemActivityLog::query()
             ->where('category', $category)
-            ->whereNotNull('event')
-            ->distinct()
-            ->orderBy('event')
-            ->pluck('event')
-            ->all();
+            ->facets(['event', 'subject']);
+
+        $eventOptions = array_keys($facets['event']);
 
         $logs = $logsQuery->paginate(20)->withQueryString();
 
@@ -130,15 +111,7 @@ class SystemLogController extends Controller
             'data' => SystemActivityLog::query()->where('category', 'data')->count(),
         ];
 
-        $moduleCounts = in_array($category, ['api', 'data'], true)
-            ? SystemActivityLog::query()
-                ->where('category', $category)
-                ->whereNotNull('subject')
-                ->selectRaw('subject, COUNT(*) as aggregate')
-                ->groupBy('subject')
-                ->pluck('aggregate', 'subject')
-                ->all()
-            : [];
+        $moduleCounts = in_array($category, ['api', 'data'], true) ? $facets['subject'] : [];
 
         return view('system-logs.show', [
             'activeCategory' => $category,

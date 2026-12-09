@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('crud-undo:prune')
     ->dailyAt('03:15')
     ->withoutOverlapping();
+
+Schedule::command('system-logs:prune')
+    ->dailyAt('03:30')
+    ->withoutOverlapping();
