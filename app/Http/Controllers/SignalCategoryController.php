@@ -7,15 +7,18 @@ use App\Http\Requests\SignalCategory\UpdateSignalCategoryRequest;
 use App\Models\SignalCategory;
 use App\Support\ApiJsonCacheService;
 use App\Support\DuplicateEntryGuard;
+use App\Support\OptimizedImageStorage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SignalCategoryController extends Controller
 {
     public function __construct(
         private readonly ApiJsonCacheService $apiJsonCacheService,
+        private readonly OptimizedImageStorage $optimizedImageStorage,
     ) {
     }
 
@@ -94,14 +97,16 @@ class SignalCategoryController extends Controller
 
     public function destroy(SignalCategory $signalCategory): RedirectResponse
     {
-        if ($signalCategory->signals()->exists()) {
-            return redirect()
-                ->route('signal-categories.index')
-                ->with('status', 'Kategori signal tidak bisa dihapus karena masih dipakai signal.');
-        }
+        DB::transaction(function () use ($signalCategory) {
+            $signalCategory->signals()->get()->each(function ($signal) {
+                $this->optimizedImageStorage->delete($signal->image);
+                $signal->delete();
+            });
 
-        $signalCategory->delete();
+            $signalCategory->delete();
+        });
 
+        $this->apiJsonCacheService->refreshSignal();
         $this->apiJsonCacheService->refreshSignalCategories();
 
         return redirect()
