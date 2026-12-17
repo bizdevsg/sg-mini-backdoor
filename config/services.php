@@ -42,6 +42,10 @@ return [
         'ttl_minutes' => (int) env('BREAKING_NEWS_TTL_MINUTES', 60),
     ],
 
+    'tinymce' => [
+        'api_key' => env('TINYMCE_API_KEY'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
