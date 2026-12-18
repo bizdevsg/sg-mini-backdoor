@@ -61,7 +61,10 @@
                 {{-- Logout Button --}}
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" title="Keluar dari akun"
+                    <button type="submit" title="Keluar dari akun" data-confirm-submit
+                        data-confirm-title="Keluar dari akun?"
+                        data-confirm-message="Anda akan keluar dari portal admin. Pastikan semua perubahan sudah disimpan."
+                        data-confirm-action-label="Ya, keluar"
                         class="flex h-9 w-9 items-center justify-center rounded-xl border border-red-500/25 bg-red-500/10 text-red-700 transition-all duration-200 hover:border-red-400/40 hover:bg-red-500/20 hover:text-red-900 cursor-pointer shadow-sm">
                         <i class="fa-solid fa-power-off text-xs"></i>
                     </button>
