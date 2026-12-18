@@ -138,7 +138,8 @@
                     </a>
                     <div class="min-w-0">
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-obsidian">Gambar saat ini</p>
-                        <p class="mt-1.5 truncate text-xs text-smoke/80">{{ basename(parse_url($currentImageUrl, PHP_URL_PATH)) }}</p>
+                        <p class="mt-1.5 truncate text-xs text-smoke/80">
+                            {{ basename(parse_url($currentImageUrl, PHP_URL_PATH)) }}</p>
                         <p class="mt-2 text-xs leading-relaxed text-smoke/70">Unggah gambar baru untuk menggantinya.</p>
                     </div>
                 </div>
@@ -158,7 +159,8 @@
                         Tandai sebagai Breaking News
                     </label>
                     <p class="mt-1 text-xs leading-5 text-smoke/80">
-                        Breaking news aktif selama 1 jam sejak diaktifkan, lalu otomatis hilang. Hanya satu breaking news yang aktif: mengaktifkan yang baru akan menonaktifkan yang lama.
+                        Breaking news aktif selama 1 jam sejak diaktifkan, lalu otomatis hilang. Hanya satu breaking
+                        news yang aktif: mengaktifkan yang baru akan menonaktifkan yang lama.
                         Saat breaking news baru diaktifkan, notifikasi push otomatis dikirim ke semua pengguna aplikasi.
                     </p>
                     @if ($berita?->isBreakingNewsActive())
@@ -172,9 +174,14 @@
             @can('send-push-notification')
                 @if (\App\Support\MiniMicroNotificationClient::targetsUat())
                     <label class="mt-4 flex items-start gap-3 text-sm text-ivory">
-                        <input type="checkbox" id="breaking_news_uat" name="breaking_news_uat" value="1" @checked(old('breaking_news_uat')) class="mt-0.5 h-4 w-4 rounded border-black/20 text-gold">
+                        <input type="checkbox" id="breaking_news_uat" name="breaking_news_uat" value="1"
+                            @checked(old('breaking_news_uat')) class="mt-0.5 h-4 w-4 rounded border-black/20 text-gold">
                         <span>Kirim notifikasi breaking news ke UAT
-                            <span class="mt-1 block text-xs leading-5 text-smoke/80">Breaking news otomatis ditandai. Saat baru diaktifkan, {{ \App\Support\MiniMicroNotificationClient::isDryRun(true) ? 'dry run UAT tidak mengirim notifikasi ke perangkat' : 'notifikasi sungguhan dikirim ke UAT' }} ({{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}). Status breaking news tetap berubah di API berita bersama.</span>
+                            <span class="mt-1 block text-xs leading-5 text-smoke/80">Breaking news otomatis ditandai. Saat
+                                baru diaktifkan,
+                                {{ \App\Support\MiniMicroNotificationClient::isDryRun(true) ? 'dry run UAT tidak mengirim notifikasi ke perangkat' : 'notifikasi sungguhan dikirim ke UAT' }}
+                                ({{ \App\Support\MiniMicroNotificationClient::uatBaseUrlHost() }}). Status breaking news
+                                tetap berubah di API berita bersama.</span>
                         </span>
                     </label>
                     <x-forms.field-error field="breaking_news_uat" />
@@ -183,7 +190,7 @@
         </div>
 
         <div class="rounded-2xl border border-black/8 bg-black/3 p-5">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Kebutuhan Notifikasi</p>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Notifikasi</p>
 
             <div class="mt-3 flex items-start gap-3 rounded-xl border border-black/6 bg-onyx/60 p-4">
                 <input type="hidden" name="is_notification" value="0">
@@ -195,7 +202,8 @@
                         Tandai untuk Notifikasi
                     </label>
                     <p class="mt-1 text-xs leading-5 text-smoke/80">
-                        Saat berita baru disimpan atau penanda ini baru diaktifkan, notifikasi dikirim otomatis ke semua pengguna aplikasi. Edit berikutnya tidak mengirim ulang.
+                        Saat berita baru disimpan atau penanda ini baru diaktifkan, notifikasi dikirim otomatis ke semua
+                        pengguna aplikasi. Edit berikutnya tidak mengirim ulang.
                         @if (\App\Support\MiniMicroNotificationClient::isDryRun())
                             Mode uji aktif: notifikasi tidak dikirim ke perangkat pengguna.
                         @endif
@@ -213,23 +221,24 @@
             const uat = document.getElementById('breaking_news_uat');
             const breaking = document.getElementById('is_breaking_news');
             if (!uat || !breaking) return;
-            uat.addEventListener('change', () => { if (uat.checked) breaking.checked = true; });
-            breaking.addEventListener('change', () => { if (!breaking.checked) uat.checked = false; });
+            uat.addEventListener('change', () => {
+                if (uat.checked) breaking.checked = true;
+            });
+            breaking.addEventListener('change', () => {
+                if (!breaking.checked) uat.checked = false;
+            });
         });
     </script>
 @endpush
 
-<div class="flex items-center justify-end gap-3 border-t border-black/6 pt-6">
+<div
+    class="sticky bottom-3 z-30 flex items-center justify-end gap-3 rounded-2xl border border-black/10 bg-white/85 px-5 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-md">
     <a href="{{ $cancelUrl }}"
         class="inline-flex items-center justify-center gap-2 rounded-xl border border-black/10 bg-black/5 px-5 py-2.5 text-sm font-medium text-smoke transition-all duration-200 hover:border-black/18 hover:bg-black/8 hover:text-ivory">
         Batal
     </a>
-    <button type="submit"
-        data-confirm-submit
-        data-confirm-intent="save"
-        data-confirm-title="{{ $confirmTitle }}"
-        data-confirm-message="{{ $confirmMessage }}"
-        data-confirm-action-label="{{ $confirmActionLabel }}"
+    <button type="submit" data-confirm-submit data-confirm-intent="save" data-confirm-title="{{ $confirmTitle }}"
+        data-confirm-message="{{ $confirmMessage }}" data-confirm-action-label="{{ $confirmActionLabel }}"
         class="inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-6 py-2.5 text-sm font-semibold text-obsidian shadow-[0_4px_18px_rgba(199,161,90,0.28)] transition-all duration-200 hover:bg-gold-soft hover:shadow-[0_6px_24px_rgba(199,161,90,0.4)]">
         <i class="fa-solid fa-check text-xs"></i>
         {{ $submitLabel }}
