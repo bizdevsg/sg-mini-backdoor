@@ -67,7 +67,7 @@
                 color: #27272a;
                 font-family: "Segoe UI", system-ui, sans-serif;
                 font-size: 16px;
-                line-height: 1.85;
+                line-height: 1.6;
                 overflow-wrap: anywhere;
             }
 
@@ -78,7 +78,7 @@
             }
 
             .note-editor .note-editable p {
-                margin: 0 0 1.15em;
+                margin: 0 0 0.5em;
             }
 
             .note-editor .note-editable h1,
