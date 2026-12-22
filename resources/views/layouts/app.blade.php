@@ -344,6 +344,16 @@
                 });
                 input.addEventListener('change', show);
 
+                // Input asli tersembunyi, jadi balon "wajib diisi" bawaan browser tidak terlihat.
+                // Tampilkan pesan sendiri di dropzone saat validasi required gagal.
+                input.addEventListener('invalid', (e) => {
+                    e.preventDefault();
+                    errorEl.textContent = 'Gambar wajib diunggah.';
+                    errorEl.classList.remove('hidden');
+                    zone.classList.add('border-red-400/60');
+                    zone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+
                 ['dragenter', 'dragover'].forEach((evt) => zone.addEventListener(evt, (e) => {
                     e.preventDefault();
                     zone.classList.add('border-gold/60', 'bg-gold/5');

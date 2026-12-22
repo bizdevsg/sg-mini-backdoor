@@ -23,7 +23,7 @@ class StoreBeritaRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:160', Rule::unique('beritas', 'slug')],
             'content_id' => ['required', 'string'],
             'content_en' => ['required', 'string'],
-            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'max:5120'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'max:5120'],
             'is_notification' => ['nullable', 'boolean'],
             'is_breaking_news' => ['nullable', 'boolean'],
             'breaking_news_uat' => ['nullable', 'boolean', function ($attribute, $value, $fail): void {
@@ -39,6 +39,13 @@ class StoreBeritaRequest extends FormRequest
                     $fail('Centang Tandai sebagai Breaking News untuk mengirim notifikasi breaking news ke UAT.');
                 }
             }],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.required' => 'Gambar sampul wajib diunggah.',
         ];
     }
 
