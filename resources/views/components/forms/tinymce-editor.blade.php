@@ -179,7 +179,23 @@
 
             .note-editor.note-frame.fullscreen {
                 z-index: 70;
+                inset: 0;
+                height: 100dvh !important;
+                border: 0;
                 border-radius: 0;
+                background: #f1eee7;
+            }
+
+            /* Fullscreen = writing mode: keep the text column readable instead of edge to edge. */
+            .note-editor.note-frame.fullscreen .note-editing-area .note-editable {
+                padding-inline: max(2rem, calc((100% - 52rem) / 2));
+                padding-top: 2rem;
+                padding-bottom: 4rem;
+            }
+
+            .note-editor.note-frame.fullscreen .note-placeholder {
+                padding-inline: max(2rem, calc((100% - 52rem) / 2));
+                padding-top: 2rem;
             }
 
             .note-modal-backdrop {
@@ -188,6 +204,18 @@
 
             .note-modal {
                 z-index: 81 !important;
+            }
+
+            /* position:fixed is relative to any ancestor with transform/filter (e.g. the page's slide-in
+               animations), so neutralise those on every wrapper while fullscreen is active. */
+            body:has(.note-editor.fullscreen) :has(.note-editor.fullscreen) {
+                transform: none !important;
+                animation: none !important;
+                filter: none !important;
+                backdrop-filter: none !important;
+                perspective: none !important;
+                contain: none !important;
+                will-change: auto !important;
             }
 
             body:has(.note-editor.fullscreen) {
