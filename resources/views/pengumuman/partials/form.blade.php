@@ -63,9 +63,9 @@
 
             <div>
                 <label for="image" class="mb-2 block text-xs font-medium text-ivory">
-                    Pilih File Gambar {{ $informasi ? '(Opsional)' : '' }}
+                    Pilih File Gambar {!! $informasi ? '(Opsional)' : '<span class="text-red-400">*</span>' !!}
                 </label>
-                <input type="file" id="image" name="image"
+                <input type="file" id="image" name="image" @required(! $informasi)
                     accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
                     class="block w-full rounded-xl border bg-onyx px-3.5 py-2.5 text-xs text-champagne file:mr-3 file:rounded-lg file:border-0 file:bg-black/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-champagne hover:file:bg-gold hover:file:text-obsidian focus:border-gold/35 focus:outline-none focus:ring-2 focus:ring-gold/12 transition-all cursor-pointer {{ $errors->has('image') ? 'border-red-400/60' : 'border-black/8' }}">
                 <p class="mt-2 text-[11px] text-smoke/60">Upload format JPG, PNG, WebP, atau AVIF.</p>

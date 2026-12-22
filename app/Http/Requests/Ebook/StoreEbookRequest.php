@@ -23,8 +23,15 @@ class StoreEbookRequest extends FormRequest
             'title' => ['required', 'string', 'max:150'],
             'slug' => ['nullable', 'string', 'max:500', Rule::unique('ebooks', 'slug')],
             'description' => ['required', 'string'],
-            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'max:5120'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'max:5120'],
             'file' => ['required', File::types(['pdf'])->max('20mb')],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.required' => 'Cover ebook wajib diunggah.',
         ];
     }
 

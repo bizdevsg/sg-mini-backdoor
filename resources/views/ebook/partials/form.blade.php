@@ -68,12 +68,12 @@
         {{-- Cover Image Upload Card --}}
         <div class="rounded-2xl border border-black/8 bg-black/3 p-5 space-y-4">
             <div>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Cover Image</p>
+                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Cover Image @unless($ebook)<span class="text-red-400">*</span>@endunless</p>
                 <p class="mt-0.5 text-xs text-smoke/80">Gambar sampul ebook (JPG, PNG, WebP, AVIF).</p>
             </div>
 
             <div>
-                <input type="file" id="image" name="image"
+                <input type="file" id="image" name="image" @required(! $ebook)
                     accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
                     class="block w-full rounded-xl border bg-onyx px-3.5 py-2.5 text-xs text-champagne file:mr-3 file:rounded-lg file:border-0 file:bg-black/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-champagne hover:file:bg-gold hover:file:text-obsidian focus:border-gold/35 focus:outline-none focus:ring-2 focus:ring-gold/12 transition-all cursor-pointer {{ $errors->has('image') ? 'border-red-400/60' : 'border-black/8' }}">
                 @error('image')
