@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\EbookApiController;
 use App\Http\Controllers\Api\EbookCategoryApiController;
 use App\Http\Controllers\Api\GlossaryApiController;
 use App\Http\Controllers\Api\InformasiApiController;
+use App\Http\Controllers\Api\JadwalLiveApiController;
 use App\Http\Controllers\Api\LegalitasApiController;
 use App\Http\Controllers\Api\MassageApiController;
 use App\Http\Controllers\Api\PenghargaanApiController;
@@ -141,6 +142,11 @@ Route::prefix('v1')->middleware(['api.activity.log', 'api.blacklist', 'api.setti
         Route::get('/categories/{slug}/detail', [WakilPialangCategoryApiController::class, 'detail']);
         Route::get('/', [WakilPialangApiController::class, 'index']);
         Route::get('/{slug}', [WakilPialangApiController::class, 'show']);
+    });
+
+    Route::prefix('jadwal-live')->group(function () {
+        Route::get('/', [JadwalLiveApiController::class, 'index']);
+        Route::get('/{id}', [JadwalLiveApiController::class, 'show'])->whereNumber('id');
     });
 
     Route::prefix('glosarium')->group(function () {

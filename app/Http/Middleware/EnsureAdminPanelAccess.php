@@ -23,6 +23,6 @@ class EnsureAdminPanelAccess
 
         return redirect()
             ->route($user->adminLandingRouteName())
-            ->with('status', 'Akun Admin Host hanya dapat mengakses menu Berita, Signal, dan Ebook.');
+            ->with('status', 'Akun Admin Host hanya dapat mengakses menu Berita, Signal, Ebook, dan Jadwal Live.');
     }
 }

@@ -11,6 +11,7 @@ use App\Http\Resources\CompanyProfileResource;
 use App\Http\Resources\EbookCategoryResource;
 use App\Http\Resources\EbookResource;
 use App\Http\Resources\GlossaryResource;
+use App\Http\Resources\JadwalLiveResource;
 use App\Http\Resources\InformasiResource;
 use App\Http\Resources\LegalitasResource;
 use App\Http\Resources\PenghargaanResource;
@@ -33,6 +34,7 @@ use App\Models\CompanyProfile;
 use App\Models\Ebook;
 use App\Models\EbookCategory;
 use App\Models\Glossary;
+use App\Models\JadwalLive;
 use App\Models\Informasi;
 use App\Models\Legalitas;
 use App\Models\Penghargaan;
@@ -259,6 +261,15 @@ class ApiJsonCacheService
         }
 
         $this->refreshBrochureVideo();
+    }
+
+    public function ensureJadwalLiveCache(): void
+    {
+        if ($this->cacheExists('jadwal-live')) {
+            return;
+        }
+
+        $this->refreshJadwalLive();
     }
 
     public function ensureGlossaryCache(): void
@@ -546,6 +557,19 @@ class ApiJsonCacheService
         $this->write('brochure-videos', $items);
     }
 
+    public function refreshJadwalLive(): void
+    {
+        $items = JadwalLive::query()
+            ->orderBy('start_time')
+            ->orderBy('title')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (JadwalLive $jadwalLive) => (new JadwalLiveResource($jadwalLive))->resolve())
+            ->all();
+
+        $this->write('jadwal-live', $items);
+    }
+
     public function refreshGlossary(): void
     {
         $items = Glossary::query()
@@ -730,6 +754,14 @@ class ApiJsonCacheService
     public function wakilPialangCategoryItems(): array
     {
         return $this->readItems('wakil-pialang-categories');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function jadwalLiveItems(): array
+    {
+        return $this->readItems('jadwal-live');
     }
 
     /**

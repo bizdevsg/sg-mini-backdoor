@@ -255,6 +255,14 @@ class ApiDocumentationController extends Controller
                 ],
             ],
             [
+                'title' => 'Jadwal Live',
+                'description' => 'Tampilkan jadwal sesi live beserta link untuk menontonnya di website atau aplikasi Anda',
+                'endpoints' => [
+                    ['method' => 'GET', 'path' => '/jadwal-live', 'notes' => 'Ambil daftar jadwal live, tersusun dari jam mulai paling pagi. Tambahkan search untuk mencari judul, page untuk memilih halaman, dan per_page untuk jumlah item (default 20, maksimal 100). Kolom start_time berformat HH:MM dalam zona waktu Asia/Jakarta (WIB).'],
+                    ['method' => 'GET', 'path' => '/jadwal-live/{id}', 'notes' => 'Ganti {id} dengan nilai id dari daftar. Tampilkan data.title dan data.start_time, lalu arahkan pengguna ke data.live_url untuk menonton. Jika menerima 404, muat ulang daftar untuk mendapatkan data terbaru.'],
+                ],
+            ],
+            [
                 'title' => 'Glosarium',
                 'description' => 'Tampilkan istilah dan deskripsinya di website atau aplikasi Anda',
                 'endpoints' => [
@@ -294,6 +302,14 @@ class ApiDocumentationController extends Controller
         ];
 
         $requestExamples = [
+            [
+                'label' => 'Jadwal Live List - Web Client',
+                'command' => "curl --get \"{$apiBaseUrl}/jadwal-live\" --data-urlencode \"page=1\" --data-urlencode \"per_page=20\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"Origin: {$webOriginExample}\"",
+            ],
+            [
+                'label' => 'Jadwal Live Detail - Web Client',
+                'command' => "curl \"{$apiBaseUrl}/jadwal-live/1\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"Origin: {$webOriginExample}\"",
+            ],
             [
                 'label' => 'Glosarium List - Web Client',
                 'command' => "curl --get \"{$apiBaseUrl}/glosarium\" --data-urlencode \"search=margin\" --data-urlencode \"page=1\" --data-urlencode \"per_page=20\" --header \"Accept: application/json\" --header \"{$apiKeyHeader}: {$apiKeyPlaceholder}\" --header \"Origin: {$webOriginExample}\"",
