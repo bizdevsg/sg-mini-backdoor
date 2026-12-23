@@ -51,6 +51,12 @@
                 'href' => route('ebook-categories.index'),
                 'active' => request()->routeIs('ebook.*') || request()->routeIs('ebook-categories.*'),
             ],
+            [
+                'label' => 'Jadwal Live',
+                'icon' => 'fa-solid fa-video',
+                'href' => route('jadwal-live.index'),
+                'active' => request()->routeIs('jadwal-live.*'),
+            ],
         ]
         : [
             [
@@ -73,34 +79,46 @@
                 ],
             ],
             [
-                'label' => 'Pengumuman',
-                'icon' => 'fa-solid fa-bullhorn',
-                'href' => route('pengumuman.index'),
-                'active' => request()->routeIs('pengumuman.*'),
-            ],
-            [
-                'label' => 'Glosarium',
-                'icon' => 'fa-solid fa-book-open',
-                'href' => route('glosarium.index'),
-                'active' => request()->routeIs('glosarium.*'),
-            ],
-            [
-                'label' => 'Signal',
-                'icon' => 'fa-solid fa-signal',
-                'href' => route('signal-categories.index'),
-                'active' => request()->routeIs('signal.*') || request()->routeIs('signal-categories.*'),
-            ],
-            [
-                'label' => 'Berita',
+                'label' => 'Publikasi',
                 'icon' => 'fa-solid fa-newspaper',
-                'href' => route('berita-categories.index'),
-                'active' => request()->routeIs('berita.*') || request()->routeIs('berita-categories.*'),
-            ],
-            [
-                'label' => 'Ebook',
-                'icon' => 'fa-solid fa-book',
-                'href' => route('ebook-categories.index'),
-                'active' => request()->routeIs('ebook.*') || request()->routeIs('ebook-categories.*'),
+                'children' => [
+                [
+                    'label' => 'Pengumuman',
+                    'icon' => 'fa-solid fa-bullhorn',
+                    'href' => route('pengumuman.index'),
+                    'active' => request()->routeIs('pengumuman.*'),
+                ],
+                [
+                    'label' => 'Glosarium',
+                    'icon' => 'fa-solid fa-book-open',
+                    'href' => route('glosarium.index'),
+                    'active' => request()->routeIs('glosarium.*'),
+                ],
+                [
+                    'label' => 'Signal',
+                    'icon' => 'fa-solid fa-signal',
+                    'href' => route('signal-categories.index'),
+                    'active' => request()->routeIs('signal.*') || request()->routeIs('signal-categories.*'),
+                ],
+                [
+                    'label' => 'Berita',
+                    'icon' => 'fa-solid fa-newspaper',
+                    'href' => route('berita-categories.index'),
+                    'active' => request()->routeIs('berita.*') || request()->routeIs('berita-categories.*'),
+                ],
+                [
+                    'label' => 'Ebook',
+                    'icon' => 'fa-solid fa-book',
+                    'href' => route('ebook-categories.index'),
+                    'active' => request()->routeIs('ebook.*') || request()->routeIs('ebook-categories.*'),
+                ],
+                [
+                    'label' => 'Jadwal Live',
+                    'icon' => 'fa-solid fa-video',
+                    'href' => route('jadwal-live.index'),
+                    'active' => request()->routeIs('jadwal-live.*'),
+                ],
+                ],
             ],
         ];
 
@@ -134,40 +152,46 @@
         $contentItems = [
             ...$contentItems,
             [
-                'label' => 'Wakil Pialang Berjangka',
-                'icon' => 'fa-solid fa-user-tie',
-                'href' => route('wakil-pialang-categories.index'),
-                'active' => request()->routeIs('wakil-pialang.*') || request()->routeIs('wakil-pialang-categories.*'),
-            ],
-            [
-                'label' => 'Penghargaan',
-                'icon' => 'fa-solid fa-award',
-                'href' => route('penghargaan.index'),
-                'active' => request()->routeIs('penghargaan.*'),
-            ],
-            [
-                'label' => 'Legalitas',
-                'icon' => 'fa-solid fa-building-columns',
-                'href' => route('legalitas.index'),
-                'active' => request()->routeIs('legalitas.*'),
-            ],
-            [
-                'label' => 'Profil Perusahaan',
+                'label' => 'Perusahaan',
                 'icon' => 'fa-solid fa-building',
-                'href' => route('company-profile.show'),
-                'active' => request()->routeIs('company-profile.*'),
-            ],
-            [
-                'label' => 'Syarat dan Ketentuan',
-                'icon' => 'fa-solid fa-scroll',
-                'href' => route('terms-and-conditions.show'),
-                'active' => request()->routeIs('terms-and-conditions.*'),
-            ],
-            [
-                'label' => 'Kebijakan Privasi',
-                'icon' => 'fa-solid fa-shield-halved',
-                'href' => route('privacy-policy.show'),
-                'active' => request()->routeIs('privacy-policy.*'),
+                'children' => [
+                [
+                    'label' => 'Wakil Pialang Berjangka',
+                    'icon' => 'fa-solid fa-user-tie',
+                    'href' => route('wakil-pialang-categories.index'),
+                    'active' => request()->routeIs('wakil-pialang.*') || request()->routeIs('wakil-pialang-categories.*'),
+                ],
+                [
+                    'label' => 'Penghargaan',
+                    'icon' => 'fa-solid fa-award',
+                    'href' => route('penghargaan.index'),
+                    'active' => request()->routeIs('penghargaan.*'),
+                ],
+                [
+                    'label' => 'Legalitas',
+                    'icon' => 'fa-solid fa-building-columns',
+                    'href' => route('legalitas.index'),
+                    'active' => request()->routeIs('legalitas.*'),
+                ],
+                [
+                    'label' => 'Profil Perusahaan',
+                    'icon' => 'fa-solid fa-building',
+                    'href' => route('company-profile.show'),
+                    'active' => request()->routeIs('company-profile.*'),
+                ],
+                [
+                    'label' => 'Syarat dan Ketentuan',
+                    'icon' => 'fa-solid fa-scroll',
+                    'href' => route('terms-and-conditions.show'),
+                    'active' => request()->routeIs('terms-and-conditions.*'),
+                ],
+                [
+                    'label' => 'Kebijakan Privasi',
+                    'icon' => 'fa-solid fa-shield-halved',
+                    'href' => route('privacy-policy.show'),
+                    'active' => request()->routeIs('privacy-policy.*'),
+                ],
+                ],
             ],
         ];
     }
@@ -201,25 +225,31 @@
 
     if ($user?->can('manage-brochure') ?? false) {
         $navigationSections[] = [
-            'heading' => 'Brosur Interaktif',
+            'heading' => null,
             'items' => [
                 [
-                    'label' => 'Sales',
-                    'icon' => 'fa-solid fa-address-card',
-                    'href' => route('sales.index'),
-                    'active' => request()->routeIs('sales.*'),
-                ],
-                [
-                    'label' => 'Statistik',
-                    'icon' => 'fa-solid fa-chart-column',
-                    'href' => route('brochure-stats.index'),
-                    'active' => request()->routeIs('brochure-stats.*'),
-                ],
-                [
-                    'label' => 'Video Brosur',
-                    'icon' => 'fa-solid fa-film',
-                    'href' => route('brochure-videos.index'),
-                    'active' => request()->routeIs('brochure-videos.*'),
+                    'label' => 'Brosur Interaktif',
+                    'icon' => 'fa-solid fa-rectangle-list',
+                    'children' => [
+                            [
+                                'label' => 'Sales',
+                                'icon' => 'fa-solid fa-address-card',
+                                'href' => route('sales.index'),
+                                'active' => request()->routeIs('sales.*'),
+                            ],
+                            [
+                                'label' => 'Statistik',
+                                'icon' => 'fa-solid fa-chart-column',
+                                'href' => route('brochure-stats.index'),
+                                'active' => request()->routeIs('brochure-stats.*'),
+                            ],
+                            [
+                                'label' => 'Video Brosur',
+                                'icon' => 'fa-solid fa-film',
+                                'href' => route('brochure-videos.index'),
+                                'active' => request()->routeIs('brochure-videos.*'),
+                            ],
+                    ],
                 ],
             ],
         ];
@@ -230,16 +260,28 @@
             'heading' => 'Sistem',
             'items' => [
                 [
-                    'label' => 'System Settings',
-                    'icon' => 'fa-solid fa-toggle-on',
-                    'href' => route('client-area.show'),
-                    'active' => request()->routeIs('client-area.*'),
-                ],
-                [
-                    'label' => 'Kode TradingView',
-                    'icon' => 'fa-solid fa-chart-line',
-                    'href' => route('tradingview.index'),
-                    'active' => request()->routeIs('tradingview.*'),
+                    'label' => 'Pengaturan',
+                    'icon' => 'fa-solid fa-gear',
+                    'children' => [
+                    [
+                        'label' => 'System Settings',
+                        'icon' => 'fa-solid fa-toggle-on',
+                        'href' => route('client-area.show'),
+                        'active' => request()->routeIs('client-area.*'),
+                    ],
+                    [
+                        'label' => 'Kode TradingView',
+                        'icon' => 'fa-solid fa-chart-line',
+                        'href' => route('tradingview.index'),
+                        'active' => request()->routeIs('tradingview.*'),
+                    ],
+                    [
+                        'label' => 'Dokumentasi API',
+                        'icon' => 'fa-solid fa-book-open-reader',
+                        'href' => route('api-documentation.section', ['section' => 'getting-started']),
+                        'active' => request()->routeIs('api-documentation.*'),
+                    ],
+                    ],
                 ],
                 [
                     'label' => 'Notifikasi Push',
@@ -291,12 +333,6 @@
                     ],
                 ],
                 [
-                    'label' => 'Dokumentasi API',
-                    'icon' => 'fa-solid fa-book-open-reader',
-                    'href' => route('api-documentation.section', ['section' => 'getting-started']),
-                    'active' => request()->routeIs('api-documentation.*'),
-                ],
-                [
                     'label' => 'User Management',
                     'icon' => 'fa-solid fa-users-gear',
                     'href' => route('user-management.index'),
@@ -305,6 +341,16 @@
             ],
         ];
     }
+    foreach ($navigationSections as &$navigationSection) {
+        foreach ($navigationSection['items'] as &$navigationItem) {
+            if (!empty($navigationItem['children'])) {
+                $navigationItem['open'] = ($navigationItem['open'] ?? false)
+                    || collect($navigationItem['children'])->contains(fn (array $child): bool => (bool) $child['active']);
+            }
+        }
+        unset($navigationItem);
+    }
+    unset($navigationSection);
 @endphp
 
 <aside
@@ -324,7 +370,7 @@
     </div>
 
     {{-- Navigation Links --}}
-    <nav class="sg-sidebar-scrollbar space-y-1.5 overflow-y-auto px-3 py-3 h-full">
+    <nav data-accordion class="sg-sidebar-scrollbar space-y-1.5 overflow-y-auto px-3 py-3 h-full">
         @foreach ($navigationSections as $section)
             @if (!empty($section['heading']))
                 <div class="flex items-center gap-2.5 pt-3">

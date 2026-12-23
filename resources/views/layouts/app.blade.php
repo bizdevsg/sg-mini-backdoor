@@ -192,6 +192,26 @@
                         content.style.opacity = '0';
                     }
 
+                    const closeAnimated = () => {
+                        if (element.dataset.state !== 'open') {
+                            return;
+                        }
+
+                        element.dataset.collapsibleAnimating = 'true';
+                        syncState(false);
+                        content.style.height = `${content.scrollHeight}px`;
+                        content.style.opacity = '1';
+                        void content.offsetHeight; // paksa reflow agar transisi height: auto -> 0 benar-benar jalan
+
+                        window.requestAnimationFrame(() => {
+                            content.style.height = '0px';
+                            content.style.opacity = '0';
+                        });
+                    };
+
+                    // Accordion: dropdown lain dalam grup yang sama menutup saat yang ini dibuka.
+                    element.addEventListener('collapsible:close', closeAnimated);
+
                     trigger.addEventListener('click', (event) => {
                         event.preventDefault();
 
@@ -200,6 +220,17 @@
                         }
 
                         const shouldOpen = element.dataset.state !== 'open';
+
+                        if (shouldOpen) {
+                            const group = element.closest('[data-accordion]');
+
+                            group?.querySelectorAll('details[data-collapsible]').forEach((other) => {
+                                if (other !== element) {
+                                    other.dispatchEvent(new CustomEvent('collapsible:close'));
+                                }
+                            });
+                        }
+
                         element.dataset.collapsibleAnimating = 'true';
                         syncState(shouldOpen);
 
@@ -218,6 +249,7 @@
 
                         content.style.height = `${content.scrollHeight}px`;
                         content.style.opacity = '1';
+                        void content.offsetHeight;
 
                         window.requestAnimationFrame(() => {
                             content.style.height = '0px';
