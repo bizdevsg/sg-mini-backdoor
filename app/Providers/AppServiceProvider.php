@@ -50,5 +50,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('brochure-videos', function (Request $request): Limit {
             return Limit::perMinute(60)->by('brochure-videos|'.$request->ip());
         });
+
+        // API v2: batas per klien (IP + API key). Header X-RateLimit-* dikirim otomatis oleh middleware throttle.
+        RateLimiter::for('api-v2', function (Request $request): Limit {
+            $key = hash('sha256', (string) $request->header((string) config('api-auth.header', 'X-API-Key'), ''));
+
+            return Limit::perMinute(max(1, (int) config('api-auth.v2_rate_limit', 120)))
+                ->by('api-v2|'.$request->ip().'|'.$key);
+        });
     }
 }

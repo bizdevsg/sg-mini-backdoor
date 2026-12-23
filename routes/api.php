@@ -26,6 +26,9 @@ use App\Http\Controllers\Api\TermsAndConditionsApiController;
 use App\Http\Controllers\Api\TradingviewSymbolApiController;
 use App\Http\Controllers\Api\TutorialVideoApiController;
 use App\Http\Controllers\Api\WakilPialangApiController;
+use App\Http\Controllers\Api\V2\BeritaV2Controller;
+use App\Http\Controllers\Api\V2\JadwalLiveV2Controller;
+use App\Http\Controllers\Api\V2\PengumumanV2Controller;
 use App\Http\Controllers\Api\WakilPialangCategoryApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -159,3 +162,25 @@ Route::prefix('v1')->middleware(['api.activity.log', 'api.blacklist', 'api.setti
             ->middleware('throttle:contact-form');
     });
 });
+
+// API v2: berjalan berdampingan dengan v1 (v1 tidak berubah). Memakai cache JSON dan API key yang sama,
+// tetapi dengan envelope seragam, ETag/304, rate limit dengan header, ?lang, ?fields, ?sort, dan validasi query.
+// Dokumentasi: docs/api-v2.md
+Route::prefix('v2')
+    ->middleware(['api.activity.log', 'api.blacklist', 'api.settings', 'api.key', 'throttle:api-v2', 'api.v2'])
+    ->group(function () {
+        Route::prefix('berita')->group(function () {
+            Route::get('/', [BeritaV2Controller::class, 'index']);
+            Route::get('/{slug}', [BeritaV2Controller::class, 'show']);
+        });
+
+        Route::prefix('pengumuman')->group(function () {
+            Route::get('/', [PengumumanV2Controller::class, 'index']);
+            Route::get('/{slug}', [PengumumanV2Controller::class, 'show']);
+        });
+
+        Route::prefix('jadwal-live')->group(function () {
+            Route::get('/', [JadwalLiveV2Controller::class, 'index']);
+            Route::get('/{id}', [JadwalLiveV2Controller::class, 'show'])->whereNumber('id');
+        });
+    });

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiV2ResponseHeaders;
 use App\Http\Middleware\ApplyBrochureCors;
 use App\Http\Middleware\AssignRequestId;
 use App\Support\ApiErrorRenderer;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.blacklist' => CheckBlockedIp::class,
             'api.settings' => ApplyPublicApiSecuritySettings::class,
             'api.key' => AuthenticateApiWithKey::class,
+            'api.v2' => ApiV2ResponseHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
