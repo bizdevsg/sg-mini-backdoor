@@ -31,13 +31,13 @@
 
         <style>
             .note-editor.note-frame {
-                border: 1px solid rgb(0 0 0 / 0.1);
+                border: 1px solid rgb(255 255 255 / 0.12);
                 border-radius: 1rem;
                 overflow: hidden;
             }
 
             .note-editor.note-frame {
-                background: #fbfaf7;
+                background: #17140f;
                 transition: border-color 0.15s, box-shadow 0.15s;
             }
 
@@ -48,8 +48,8 @@
 
             .note-editor.note-frame .note-toolbar {
                 padding: 0.6rem 0.75rem 0.35rem;
-                border-bottom: 1px solid rgb(0 0 0 / 0.07);
-                background: #fff;
+                border-bottom: 1px solid rgb(255 255 255 / 0.08);
+                background: #221d16;
             }
 
             .note-editor.note-frame .note-toolbar .note-btn-group {
@@ -57,14 +57,14 @@
             }
 
             .note-editor.note-frame .note-statusbar {
-                border-top: 1px solid rgb(0 0 0 / 0.06);
-                background: #f4f1ea;
+                border-top: 1px solid rgb(255 255 255 / 0.08);
+                background: #221d16;
             }
 
             .note-editor.note-frame .note-editing-area .note-editable {
                 padding: 1.5rem 2rem 2rem;
-                background: #fbfaf7;
-                color: #27272a;
+                background: #17140f;
+                color: #e7e2d8;
                 font-family: "Segoe UI", system-ui, sans-serif;
                 font-size: 16px;
                 line-height: 1.6;
@@ -73,8 +73,22 @@
 
             .note-editor .note-placeholder {
                 padding: 1.5rem 2rem;
-                color: #a1a1aa;
+                color: #8a8277;
                 font-size: 16px;
+            }
+
+            /* Tema gelap hanya lewat CSS: warna tidak pernah ikut tersimpan di isi artikel. */
+            .note-editor.note-frame .note-toolbar .note-btn {
+                background: transparent;
+                border-color: transparent;
+                color: #e7e2d8;
+            }
+
+            .note-editor.note-frame .note-toolbar .note-btn:hover,
+            .note-editor.note-frame .note-toolbar .note-btn.active,
+            .note-editor.note-frame .note-toolbar .note-btn:focus {
+                background: rgb(255 255 255 / 0.12);
+                color: #fff;
             }
 
             .note-editor .note-editable p {
@@ -86,7 +100,7 @@
             .note-editor .note-editable h3,
             .note-editor .note-editable h4 {
                 margin: 1.5em 0 0.55em;
-                color: #111;
+                color: #fff;
                 font-weight: 700;
                 line-height: 1.3;
                 letter-spacing: -0.01em;
@@ -129,7 +143,7 @@
             .note-editor .note-editable hr {
                 margin: 2em 0;
                 border: 0;
-                border-top: 1px solid #e4e4e7;
+                border-top: 1px solid rgb(255 255 255 / 0.18);
             }
 
             .note-editor .note-editable pre {
@@ -137,7 +151,7 @@
                 padding: 1rem;
                 overflow: auto;
                 border-radius: 0.6rem;
-                background: #1c1712;
+                background: #0d0b08;
                 color: #f8fafc;
                 font-size: 0.9em;
             }
@@ -148,15 +162,15 @@
                 border-radius: 0.6rem;
             }
 
-            .note-editor .note-editable a {
-                color: #9a7a35;
+            .note-editor.note-frame .note-editing-area .note-editable a {
+                color: #d4b06a;
             }
 
             .note-editor .note-editable blockquote {
                 border-left: 4px solid #c7a15a;
                 margin: 1.4em 0;
                 padding: 0.3em 0 0.3em 1.1rem;
-                color: #52525b;
+                color: #b8b0a2;
                 font-style: italic;
             }
 
@@ -172,7 +186,7 @@
 
             .note-editor .note-editable th,
             .note-editor .note-editable td {
-                border: 1px solid rgb(0 0 0 / 0.15);
+                border: 1px solid rgb(255 255 255 / 0.18);
                 padding: 0.75rem;
                 vertical-align: top;
             }
@@ -183,7 +197,7 @@
                 height: 100dvh !important;
                 border: 0;
                 border-radius: 0;
-                background: #f1eee7;
+                background: #100e0a;
             }
 
             /* Fullscreen = writing mode: keep the text column readable instead of edge to edge. */
@@ -751,7 +765,6 @@
                             ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
                             ['fontname', ['fontname']],
                             ['fontsize', ['fontsize']],
-                            ['color', ['color']],
                             ['para', ['ul', 'ol', 'paragraph']],
                             ['table', ['table']],
                             ['insert', ['link', 'picture', 'video', 'hr']],
