@@ -561,6 +561,163 @@
                     previewModal.classList.add('is-open');
                 };
 
+                // Teks yang di-copy dari web, Word, atau Google Docs membawa gaya inline (color: rgb(0, 0, 0),
+                // font-family, background putih, dst.) yang ikut tersimpan ke database dan bikin teks
+                // hitam / tidak mengikuti tema tampilan. Bersihkan saat paste, struktur tetap dipertahankan.
+                const PASTE_ALLOWED_ATTRIBUTES = {
+                    a: ['href', 'title'],
+                    img: ['src', 'alt', 'title'],
+                    td: ['colspan', 'rowspan'],
+                    th: ['colspan', 'rowspan'],
+                };
+
+                const PASTE_BLOCK_TAGS = ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'td', 'th', 'blockquote'];
+
+                const cleanPastedHtml = (html) => {
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+                    doc.querySelectorAll('script, style, meta, link, title, noscript, iframe, object, embed, xml, o\\:p')
+                        .forEach((node) => node.remove());
+
+                    const comments = [];
+                    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_COMMENT);
+
+                    while (walker.nextNode()) {
+                        comments.push(walker.currentNode);
+                    }
+
+                    comments.forEach((comment) => comment.remove());
+
+                    // Google Docs membungkus semua isi dengan <b style="font-weight:normal">; buang pembungkusnya.
+                    doc.body.querySelectorAll('b[id^="docs-internal-guid"]').forEach((node) => node.replaceWith(...node.childNodes));
+
+                    // Tebal/miring/garis bawah yang dinyatakan lewat style diubah jadi tag semantik sebelum style dibuang.
+                    doc.body.querySelectorAll('span').forEach((node) => {
+                        const weight = node.style.fontWeight;
+                        const bold = weight === 'bold' || weight === 'bolder' || Number.parseInt(weight, 10) >= 600;
+                        const italic = node.style.fontStyle === 'italic';
+                        const underline = (node.style.textDecorationLine || node.style.textDecoration || '').includes('underline');
+                        let wrapped = Array.from(node.childNodes);
+
+                        [[bold, 'strong'], [italic, 'em'], [underline, 'u']].forEach(([enabled, tag]) => {
+                            if (!enabled || wrapped.length === 0) {
+                                return;
+                            }
+
+                            const element = doc.createElement(tag);
+                            element.append(...wrapped);
+                            wrapped = [element];
+                        });
+
+                        node.replaceWith(...wrapped);
+                    });
+
+                    doc.body.querySelectorAll('*').forEach((node) => {
+                        const tag = node.tagName.toLowerCase();
+                        const allowed = PASTE_ALLOWED_ATTRIBUTES[tag] || [];
+                        const align = PASTE_BLOCK_TAGS.includes(tag) ? node.style.textAlign : '';
+
+                        Array.from(node.attributes).forEach((attribute) => {
+                            if (!allowed.includes(attribute.name)) {
+                                node.removeAttribute(attribute.name);
+                            }
+                        });
+
+                        // Perataan teks (rata kanan/tengah/justify) adalah format yang disengaja, jadi tetap dipertahankan.
+                        if (['left', 'right', 'center', 'justify'].includes(align)) {
+                            node.style.textAlign = align;
+                        }
+
+                        if (tag === 'a' && /^\s*javascript:/i.test(node.getAttribute('href') || '')) {
+                            node.removeAttribute('href');
+                        }
+                    });
+
+                    doc.body.querySelectorAll('font').forEach((node) => node.replaceWith(...node.childNodes));
+
+                    doc.body.querySelectorAll('p, div').forEach((node) => {
+                        const isBlank = (node.textContent || '').replace(/[\s\u00a0]+/g, '') === '';
+
+                        if (isBlank && !node.querySelector('img, br, table, hr, video')) {
+                            node.remove();
+                        }
+                    });
+
+                    // Blok kode (ChatGPT, dll.) dibungkus div bertingkat + span penyorot sintaks; sisakan teksnya saja.
+                    doc.body.querySelectorAll('pre').forEach((pre) => {
+                        const code = doc.createElement('code');
+                        code.textContent = pre.textContent;
+                        pre.replaceChildren(code);
+                    });
+
+                    // <li><p>teks</p></li> (ChatGPT) cukup <li>teks</li>.
+                    doc.body.querySelectorAll('li').forEach((item) => {
+                        const children = Array.from(item.children);
+                        const paragraphs = children.filter((child) => child.tagName === 'P');
+                        const nestedLists = children.filter((child) => ['UL', 'OL'].includes(child.tagName));
+
+                        if (paragraphs.length === 1 && children.length === paragraphs.length + nestedLists.length) {
+                            paragraphs[0].replaceWith(...paragraphs[0].childNodes);
+                        }
+                    });
+
+                    // Pembungkus <div> yang hanya berisi blok lain (mis. pembungkus tabel) tidak berguna.
+                    Array.from(doc.body.querySelectorAll('div')).reverse().forEach((node) => {
+                        if (node.querySelector(':scope > p, :scope > ul, :scope > ol, :scope > table, :scope > pre, :scope > hr, :scope > blockquote, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > div')) {
+                            node.replaceWith(...node.childNodes);
+                        }
+                    });
+
+                    // Spasi/baris baru antar-tag blok (di dalam ul, table, dll.) dibuang; kalau dibiarkan,
+                    // editor membungkusnya menjadi paragraf kosong yang merusak struktur daftar dan tabel.
+                    const BLOCKS = ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'pre', 'hr', 'blockquote'];
+                    const STRUCTURAL = ['ul', 'ol', 'table', 'thead', 'tbody', 'tfoot', 'tr'];
+                    const isBlock = (node) => node && node.nodeType === 1 && BLOCKS.includes(node.tagName.toLowerCase());
+                    const textNodes = [];
+                    const textWalker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+
+                    while (textWalker.nextNode()) {
+                        textNodes.push(textWalker.currentNode);
+                    }
+
+                    textNodes.forEach((textNode) => {
+                        if (textNode.parentElement?.closest('pre')) {
+                            return;
+                        }
+
+                        const parentTag = textNode.parentElement?.tagName.toLowerCase();
+
+                        if (/^[\s\u00a0]*$/.test(textNode.nodeValue)
+                            && (STRUCTURAL.includes(parentTag) || isBlock(textNode.previousSibling) || isBlock(textNode.nextSibling)
+                                || !textNode.previousSibling || !textNode.nextSibling)) {
+                            textNode.remove();
+
+                            return;
+                        }
+
+                        // Word memotong kalimat dengan baris baru di tengah paragraf; jadikan spasi biasa supaya
+                        // teks tidak patah jika ditampilkan dengan white-space: pre-line/pre-wrap.
+                        textNode.nodeValue = textNode.nodeValue.replace(/\s*\n\s*/g, ' ');
+                    });
+
+                    // Spasi di awal/akhir tiap blok tidak berguna.
+                    doc.body.querySelectorAll(BLOCKS.join(',')).forEach((block) => {
+                        if (block.tagName === 'PRE') {
+                            return;
+                        }
+
+                        if (block.firstChild?.nodeType === 3) {
+                            block.firstChild.nodeValue = block.firstChild.nodeValue.replace(/^\s+/, '');
+                        }
+
+                        if (block.lastChild?.nodeType === 3) {
+                            block.lastChild.nodeValue = block.lastChild.nodeValue.replace(/\s+$/, '');
+                        }
+                    });
+
+                    return doc.body.innerHTML.trim();
+                };
+
                 const previewButton = (context) => $.summernote.ui.button({
                     contents: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
                     tooltip: 'Preview',
@@ -635,6 +792,18 @@
                                 if (!failed) {
                                     showUploadStatus(textarea, '');
                                 }
+                            },
+                            onPaste: (event) => {
+                                const clipboard = (event.originalEvent || event).clipboardData;
+                                const html = clipboard?.getData('text/html');
+
+                                // Teks polos dan gambar ditangani Summernote/browser seperti biasa.
+                                if (!html || clipboard.files?.length) {
+                                    return;
+                                }
+
+                                event.preventDefault();
+                                $(textarea).summernote('pasteHTML', cleanPastedHtml(html));
                             },
                             onChange: () => setClientError(textarea),
                         },
