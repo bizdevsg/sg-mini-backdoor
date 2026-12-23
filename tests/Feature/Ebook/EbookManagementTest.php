@@ -4,6 +4,7 @@ use App\Models\Ebook;
 use App\Models\EbookCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use App\Support\OptimizedImageStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -59,11 +60,19 @@ test('authenticated users can create and update ebooks', function () {
     ]);
 
     Storage::fake('public');
+    $this->app->instance(OptimizedImageStorage::class, new class extends OptimizedImageStorage
+    {
+        public function store(UploadedFile $file, string $directory = 'uploads/banner'): string
+        {
+            return 'uploads/ebook/cover-test.webp';
+        }
+    });
     $this->actingAs($user);
 
     $this->post(route('ebook.store', $category), [
         'title' => 'Panduan Investasi',
         'description' => 'Deskripsi ebook investasi.',
+        'image' => UploadedFile::fake()->image('cover.jpg'),
         'file' => UploadedFile::fake()->create('ebook.pdf', 512, 'application/pdf'),
     ])->assertRedirect(route('ebook.index', $category));
 

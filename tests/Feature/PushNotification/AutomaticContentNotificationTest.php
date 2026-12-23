@@ -25,6 +25,20 @@ beforeEach(function () {
     Http::preventStrayRequests();
 });
 
+function fakeBeritaImage(): UploadedFile
+{
+    Storage::fake('public');
+    app()->instance(OptimizedImageStorage::class, new class extends OptimizedImageStorage
+    {
+        public function store(UploadedFile $file, string $directory = 'uploads/banner'): string
+        {
+            return 'uploads/berita/test.webp';
+        }
+    });
+
+    return UploadedFile::fake()->image('berita.jpg');
+}
+
 test('a regular admin creates a berita and sends a dry run without a queue worker', function () {
     Http::fake(['mini-micro.test/*' => Http::response(['headers' => ['statusCode' => 200]])]);
     $category = BeritaCategory::query()->create(['name' => 'Market', 'slug' => 'market']);
@@ -35,7 +49,7 @@ test('a regular admin creates a berita and sends a dry run without a queue worke
         'is_notification' => '1',
     ];
 
-    $this->actingAs($user)->post(route('berita.store', $category), $data)
+    $this->actingAs($user)->post(route('berita.store', $category), [...$data, 'image' => fakeBeritaImage()])
         ->assertSessionHas('status', fn ($message) => str_contains($message, 'Dry run'));
 
     $berita = Berita::query()->sole();
@@ -88,7 +102,7 @@ test('activating breaking news can send a live notification to uat', function ()
     $this->actingAs(User::factory()->superadmin()->create())->post(route('berita.store', $category), [
         'author' => 'Editor', 'source' => 'Redaksi', 'title_id' => 'Berita uji',
         'title_en' => 'Test news', 'content_id' => 'Isi berita', 'content_en' => 'Content',
-        'is_breaking_news' => '0', 'breaking_news_uat' => '1',
+        'is_breaking_news' => '0', 'breaking_news_uat' => '1', 'image' => fakeBeritaImage(),
     ])->assertSessionHasNoErrors()->assertSessionHas('status', fn ($message) => str_contains($message, 'UAT'));
 
     $berita = Berita::query()->sole();
