@@ -31,6 +31,64 @@ test('superadmin can upload and replace an mp4 video', function () {
     Storage::disk('public')->assertMissing($video->file_path);
 });
 
+test('video upload accepts mp4, m4v, mov, webm and mkv', function (string $name, string $mime) {
+    Storage::fake('public');
+    $user = User::factory()->superadmin()->create();
+
+    $this->actingAs($user)->post(route('tiktok-videos.store'), [
+        'video_url' => 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        'title' => 'Video',
+        'is_active' => '1',
+        'video_file' => UploadedFile::fake()->create($name, 100, $mime),
+    ])->assertSessionHasNoErrors()->assertRedirect(route('tiktok-videos.index'));
+
+    Storage::disk('public')->assertExists(ClientAreaTiktokVideo::query()->firstOrFail()->file_path);
+})->with([
+    'mp4' => ['video.mp4', 'video/mp4'],
+    'm4v' => ['video.m4v', 'video/x-m4v'],
+    'mov' => ['video.mov', 'video/quicktime'],
+    'webm' => ['video.webm', 'video/webm'],
+    'mkv' => ['video.mkv', 'video/x-matroska'],
+]);
+
+test('video upload recognises real mov and webm files by their content', function (string $name, string $bytes) {
+    Storage::fake('public');
+    $user = User::factory()->superadmin()->create();
+    $path = tempnam(sys_get_temp_dir(), 'vid');
+    file_put_contents($path, $bytes.str_repeat("\0", 2048));
+
+    $this->actingAs($user)->post(route('tiktok-videos.store'), [
+        'video_url' => 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        'title' => 'Video',
+        'is_active' => '1',
+        'video_file' => new UploadedFile($path, $name, null, null, true),
+    ])->assertSessionHasNoErrors();
+
+    @unlink($path);
+})->with([
+    'mov' => ['clip.mov', "\x00\x00\x00\x14ftypqt  \x00\x00\x00\x00qt  "],
+    'webm' => ['clip.webm', "\x1A\x45\xDF\xA3\x9F\x42\x86\x81\x01\x42\xF7\x81\x01\x42\xF2\x81\x04\x42\xF3\x81\x08\x42\x82\x84webm"],
+]);
+
+test('video upload rejects unsupported or disguised files', function (string $name, string $mime) {
+    Storage::fake('public');
+    $user = User::factory()->superadmin()->create();
+
+    $this->actingAs($user)->post(route('tiktok-videos.store'), [
+        'video_url' => 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        'title' => 'Video',
+        'is_active' => '1',
+        'video_file' => UploadedFile::fake()->create($name, 100, $mime),
+    ])->assertSessionHasErrors('video_file');
+
+    expect(ClientAreaTiktokVideo::query()->count())->toBe(0);
+})->with([
+    'avi' => ['video.avi', 'video/x-msvideo'],
+    'php script' => ['shell.php', 'application/x-httpd-php'],
+    'mp4 name with pdf content' => ['video.mp4', 'application/pdf'],
+    'mov name with image content' => ['video.mov', 'image/png'],
+]);
+
 test('guests are redirected to login when accessing tiktok video pages', function () {
     $video = ClientAreaTiktokVideo::factory()->create();
 

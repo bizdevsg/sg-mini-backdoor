@@ -34,7 +34,15 @@ class StoreClientAreaTiktokVideoRequest extends FormRequest
                 },
             ],
             'title' => ['required', 'string', 'max:150'],
-            'video_file' => ['nullable', 'file', 'mimes:mp4', 'extensions:mp4', 'max:102400'],
+            // Format yang bisa diputar langsung di browser dan aplikasi mobile. MIME dicek lewat isi file (bukan mimes:),
+            // karena penebak ekstensi Laravel memetakan video QuickTime ke "qt", sehingga file .mov yang sah bisa ditolak.
+            'video_file' => [
+                'nullable',
+                'file',
+                'mimetypes:video/mp4,video/x-m4v,video/quicktime,video/webm,video/x-matroska',
+                'extensions:mp4,m4v,mov,webm,mkv',
+                'max:102400',
+            ],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -61,6 +69,9 @@ class StoreClientAreaTiktokVideoRequest extends FormRequest
             'video_id.required' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',
             'platform.required' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',
             'video_id.regex' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',
+            'video_file.mimetypes' => 'Format video tidak didukung. Gunakan MP4, M4V, MOV, WebM, atau MKV.',
+            'video_file.extensions' => 'Format video tidak didukung. Gunakan MP4, M4V, MOV, WebM, atau MKV.',
+            'video_file.max' => 'Ukuran video maksimal 100 MB.',
             'video_url.url' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',
         ];
     }
