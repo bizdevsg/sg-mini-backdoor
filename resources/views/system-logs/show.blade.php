@@ -79,30 +79,34 @@
                     class="inline-flex h-8 w-8 items-center justify-center rounded-md text-smoke transition-colors hover:bg-sky-500/10 hover:text-sky-700">
                     <i class="fa-solid fa-chevron-left text-xs"></i>
                 </a>
+
                 <form method="GET" action="{{ route('system-logs.show', ['category' => $activeCategory]) }}"
                     class="inline-flex items-center gap-2">
                     @foreach ($keep as $key => $value)
                         <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endforeach
-                    <i class="fa-regular fa-clock text-sky-600"></i>
                     <input type="date" name="date" value="{{ $day }}" max="{{ today()->toDateString() }}"
                         onchange="this.form.submit()" class="{{ $inputClass }} {{ $rangeMode ? 'opacity-50' : '' }}">
                 </form>
+
                 @if ($nextDay)
                     <a href="{{ $dayRoute($nextDay) }}" title="Hari berikutnya"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-md text-smoke transition-colors hover:bg-sky-500/10 hover:text-sky-700">
                         <i class="fa-solid fa-chevron-right text-xs"></i>
                     </a>
                 @endif
+
                 @unless ($isToday && !$rangeMode)
                     <a href="{{ $dayRoute(today()->toDateString()) }}"
                         class="rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-[13px] font-medium text-sky-700 transition-colors hover:bg-sky-500/18">Hari
                         ini</a>
                 @endunless
+
                 <a href="{{ request()->fullUrl() }}" title="Muat ulang"
                     class="inline-flex h-8 w-8 items-center justify-center rounded-md text-smoke transition-colors hover:bg-sky-500/10 hover:text-sky-700">
                     <i class="fa-solid fa-rotate-right text-xs"></i>
                 </a>
+
                 @if ($rangeMode)
                     <span
                         class="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-700">Rentang
@@ -611,9 +615,15 @@
                     </div>
 
                     <div class="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-smoke">
-                        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-emerald-400"></span>Sukses (2xx/3xx, aktivitas normal)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-amber-400"></span>4xx (ditolak / tidak valid)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-red-500"></span>Error (5xx / gagal / lockout)</span>
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="inline-block h-2 w-2 rounded-sm bg-emerald-400"></span>Sukses (2xx/3xx, aktivitas
+                            normal)</span>
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="inline-block h-2 w-2 rounded-sm bg-amber-400"></span>4xx (ditolak / tidak
+                            valid)</span>
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="inline-block h-2 w-2 rounded-sm bg-red-500"></span>Error (5xx / gagal /
+                            lockout)</span>
                     </div>
 
                     @foreach ($topTabs as $tabKey => $tabLabel)
@@ -626,60 +636,81 @@
                                 class="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 pb-2 pt-2 text-[11px] text-smoke/70">
                                 <span>
                                     {{ $tabLabel }} &middot;
-                                    <span class="font-semibold text-ivory">{{ number_format($topTotals[$tabKey] ?? 0) }}</span> unik
+                                    <span
+                                        class="font-semibold text-ivory">{{ number_format($topTotals[$tabKey] ?? 0) }}</span>
+                                    unik
                                     @if (($topTotals[$tabKey] ?? 0) > $topLimit)
                                         (menampilkan {{ $topLimit }} teratas)
                                     @endif
                                 </span>
                                 <span class="flex items-center gap-3">
-                                    <input type="search" data-top-filter placeholder="Cari {{ strtolower($tabLabel) }}..."
+                                    <input type="search" data-top-filter
+                                        placeholder="Cari {{ strtolower($tabLabel) }}..."
                                         class="w-40 rounded border border-black/10 bg-white px-2 py-1 text-[11px] text-ivory placeholder:text-smoke/40 focus:border-sky-500/50 focus:outline-none">
                                     <span>Jumlah log <i class="fa-solid fa-arrow-down text-[9px]"></i></span>
                                 </span>
                             </div>
                             <div class="max-h-[34rem] overflow-y-auto pr-1" data-top-list>
-                            @forelse ($rows as $label => $row)
-                                @php
-                                    $rate = $row['total'] > 0 ? round($row['success'] / $row['total'] * 100) : 0;
-                                    $rateClass = match (true) {
-                                        $rate >= 95 => 'bg-emerald-500/12 text-emerald-700',
-                                        $rate >= 70 => 'bg-amber-500/15 text-amber-700',
-                                        default => 'bg-red-500/12 text-red-700',
-                                    };
-                                @endphp
-                                <div class="border-b border-black/5 py-2.5" data-top-row data-label="{{ strtolower($tabKey === 'module' ? ($moduleMeta[$label] ?? $label) : $label) }}">
-                                    <div class="flex items-center gap-3">
-                                        <i class="fa-regular fa-rectangle-list text-sky-600"></i>
-                                        <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-ivory"
-                                            title="{{ $label }}">{{ $tabKey === 'module' ? $moduleMeta[$label] ?? $label : $label }}</span>
-                                        <span class="font-mono text-[12px] text-ivory">{{ number_format($row['total']) }} log</span>
-                                        <span class="rounded px-1.5 py-0.5 text-[11px] font-semibold {{ $rateClass }}">{{ $rate }}% sukses</span>
-                                    </div>
+                                @forelse ($rows as $label => $row)
+                                    @php
+                                        $rate = $row['total'] > 0 ? round(($row['success'] / $row['total']) * 100) : 0;
+                                        $rateClass = match (true) {
+                                            $rate >= 95 => 'bg-emerald-500/12 text-emerald-700',
+                                            $rate >= 70 => 'bg-amber-500/15 text-amber-700',
+                                            default => 'bg-red-500/12 text-red-700',
+                                        };
+                                    @endphp
+                                    <div class="border-b border-black/5 py-2.5" data-top-row
+                                        data-label="{{ strtolower($tabKey === 'module' ? $moduleMeta[$label] ?? $label : $label) }}">
+                                        <div class="flex items-center gap-3">
+                                            <i class="fa-regular fa-rectangle-list text-sky-600"></i>
+                                            <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-ivory"
+                                                title="{{ $label }}">{{ $tabKey === 'module' ? $moduleMeta[$label] ?? $label : $label }}</span>
+                                            <span
+                                                class="font-mono text-[12px] text-ivory">{{ number_format($row['total']) }}
+                                                log</span>
+                                            <span
+                                                class="rounded px-1.5 py-0.5 text-[11px] font-semibold {{ $rateClass }}">{{ $rate }}%
+                                                sukses</span>
+                                        </div>
 
-                                    <div class="mt-2 h-2 w-full rounded-full bg-black/6">
-                                        <div class="flex h-2 overflow-hidden rounded-full"
-                                            style="width: {{ max(4, round($row['total'] / $rowMax * 100)) }}%">
-                                            @if ($row['success'] > 0)
-                                                <div class="bg-emerald-400" style="width: {{ round($row['success'] / $row['total'] * 100, 2) }}%"></div>
-                                            @endif
-                                            @if ($row['warning'] > 0)
-                                                <div class="bg-amber-400" style="width: {{ round($row['warning'] / $row['total'] * 100, 2) }}%"></div>
-                                            @endif
-                                            @if ($row['error'] > 0)
-                                                <div class="bg-red-500" style="width: {{ round($row['error'] / $row['total'] * 100, 2) }}%"></div>
-                                            @endif
+                                        <div class="mt-2 h-2 w-full rounded-full bg-black/6">
+                                            <div class="flex h-2 overflow-hidden rounded-full"
+                                                style="width: {{ max(4, round(($row['total'] / $rowMax) * 100)) }}%">
+                                                @if ($row['success'] > 0)
+                                                    <div class="bg-emerald-400"
+                                                        style="width: {{ round(($row['success'] / $row['total']) * 100, 2) }}%">
+                                                    </div>
+                                                @endif
+                                                @if ($row['warning'] > 0)
+                                                    <div class="bg-amber-400"
+                                                        style="width: {{ round(($row['warning'] / $row['total']) * 100, 2) }}%">
+                                                    </div>
+                                                @endif
+                                                @if ($row['error'] > 0)
+                                                    <div class="bg-red-500"
+                                                        style="width: {{ round(($row['error'] / $row['total']) * 100, 2) }}%">
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+
+                                        <div
+                                            class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 font-mono text-[11px]">
+                                            <span
+                                                class="{{ $row['success'] > 0 ? 'font-semibold text-emerald-700' : 'text-smoke/40' }}">Sukses
+                                                {{ number_format($row['success']) }}</span>
+                                            <span
+                                                class="{{ $row['warning'] > 0 ? 'font-semibold text-amber-700' : 'text-smoke/40' }}">4xx
+                                                {{ number_format($row['warning']) }}</span>
+                                            <span
+                                                class="{{ $row['error'] > 0 ? 'font-semibold text-red-700' : 'text-smoke/40' }}">Error
+                                                {{ number_format($row['error']) }}</span>
                                         </div>
                                     </div>
-
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 font-mono text-[11px]">
-                                        <span class="{{ $row['success'] > 0 ? 'font-semibold text-emerald-700' : 'text-smoke/40' }}">Sukses {{ number_format($row['success']) }}</span>
-                                        <span class="{{ $row['warning'] > 0 ? 'font-semibold text-amber-700' : 'text-smoke/40' }}">4xx {{ number_format($row['warning']) }}</span>
-                                        <span class="{{ $row['error'] > 0 ? 'font-semibold text-red-700' : 'text-smoke/40' }}">Error {{ number_format($row['error']) }}</span>
-                                    </div>
-                                </div>
-                            @empty
-                                <p class="py-6 text-center text-xs text-smoke/60">Belum ada data.</p>
-                            @endforelse
+                                @empty
+                                    <p class="py-6 text-center text-xs text-smoke/60">Belum ada data.</p>
+                                @endforelse
                             </div>
                         </div>
                     @endforeach
@@ -777,7 +808,8 @@
                     const term = input.value.trim().toLowerCase();
 
                     input.closest('[data-top-panel]').querySelectorAll('[data-top-row]').forEach((row) => {
-                        row.classList.toggle('hidden', term !== '' && !row.dataset.label.includes(term));
+                        row.classList.toggle('hidden', term !== '' && !row.dataset.label.includes(
+                            term));
                     });
                 });
             });

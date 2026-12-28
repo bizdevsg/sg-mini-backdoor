@@ -119,7 +119,7 @@
         </div>
 
         <div class="rounded-2xl border border-black/8 bg-black/3 p-5">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Kebutuhan Notifikasi</p>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke/70">Notifikasi</p>
 
             <div class="mt-3 flex items-start gap-3 rounded-xl border border-black/6 bg-onyx/60 p-4">
                 <input type="hidden" name="is_notification" value="0">
@@ -131,7 +131,8 @@
                         Tandai untuk Notifikasi
                     </label>
                     <p class="mt-1 text-xs leading-5 text-smoke/80">
-                        Saat banner baru disimpan atau penanda ini baru diaktifkan, notifikasi dikirim otomatis ke semua pengguna aplikasi. Edit berikutnya tidak mengirim ulang.
+                        Saat banner baru disimpan atau penanda ini baru diaktifkan, notifikasi dikirim otomatis ke semua
+                        pengguna aplikasi. Edit berikutnya tidak mengirim ulang.
                         @if (\App\Support\MiniMicroNotificationClient::isDryRun())
                             Mode uji aktif: notifikasi tidak dikirim ke perangkat pengguna.
                         @endif
@@ -173,7 +174,8 @@
             <div class="flex items-center gap-2 font-semibold text-gold-soft mb-1">
                 <i class="fa-solid fa-circle-info"></i> Info Pengelolaan
             </div>
-            Modul banner {{ $bannerTypeLabel }} digunakan untuk mengatur gambar promosi. Pastikan rasio gambar sesuai standar.
+            Modul banner {{ $bannerTypeLabel }} digunakan untuk mengatur gambar promosi. Pastikan rasio gambar sesuai
+            standar.
         </div>
 
     </div>
