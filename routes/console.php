@@ -15,3 +15,7 @@ Schedule::command('crud-undo:prune')
 Schedule::command('system-logs:prune')
     ->dailyAt('03:30')
     ->withoutOverlapping();
+
+Schedule::command('jadwal-live:notify')
+    ->everyMinute()
+    ->withoutOverlapping(5);

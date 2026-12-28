@@ -67,7 +67,7 @@ class PushNotificationService
     /**
      * @param  array{topic: string, title: string, description: string, source_type?: string|null, source_id?: int|null}  $data
      */
-    public function dispatchBroadcast(User $user, array $data, bool $synchronous = false): PushNotification
+    public function dispatchBroadcast(?User $user, array $data, bool $synchronous = false): PushNotification
     {
         $topic = PushNotificationTopic::from($data['topic']);
         $sourceType = $data['source_type'] ?? null;
@@ -89,7 +89,7 @@ class PushNotificationService
         }
 
         $notification = PushNotification::query()->create([
-            'user_id' => $user->id,
+            'user_id' => $user?->id,
             'topic' => $topic,
             'title' => $data['title'],
             'description' => $data['description'],
@@ -221,7 +221,7 @@ class PushNotificationService
 
         $last = PushNotification::query()
             ->live()
-            ->where(fn ($query) => $query->whereNull('source_type')->orWhere('source_type', '!=', PushNotification::SOURCE_TEST))
+            ->where(fn ($query) => $query->whereNull('source_type')->orWhereNotIn('source_type', [PushNotification::SOURCE_TEST, PushNotification::SOURCE_JADWAL_LIVE]))
             ->whereIn('status', [PushNotificationStatus::Queued, PushNotificationStatus::Sent])
             ->latest('created_at')
             ->first();

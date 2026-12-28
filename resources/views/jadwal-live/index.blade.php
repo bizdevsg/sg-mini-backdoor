@@ -119,6 +119,7 @@
                                 <th class="px-5 py-3.5">Judul</th>
                                 <th class="px-5 py-3.5">Jam Mulai (WIB)</th>
                                 <th class="px-5 py-3.5">Link</th>
+                                <th class="px-5 py-3.5">Notifikasi</th>
                                 <th class="px-5 py-3.5 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -138,8 +139,20 @@
                                             <span class="text-xs text-smoke/50">Belum ada</span>
                                         @endif
                                     </td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-xs">
+                                        <span class="{{ $jadwalLive->notify_enabled ? 'font-medium text-gold-soft' : 'text-smoke/50' }}">
+                                            {{ $jadwalLive->notify_enabled ? 'Aktif' : 'Mati' }}
+                                        </span>
+                                    </td>
                                     <td class="px-5 py-4">
                                         <div class="flex items-center justify-end gap-2">
+                                            @can('send-push-notification')
+                                                <a href="{{ route('push-notifications.create', ['jadwal_live_id' => $jadwalLive->id]) }}"
+                                                    class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/10 bg-black/5 px-3.5 py-1.5 text-xs font-medium text-smoke transition-all duration-150 hover:border-gold/35 hover:text-gold-soft">
+                                                    <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                                                    Kirim Notif
+                                                </a>
+                                            @endcan
                                             <a href="{{ route('jadwal-live.edit', $jadwalLive) }}"
                                                 class="inline-flex items-center gap-1.5 rounded-lg border border-gold/20 bg-gold/8 px-3.5 py-1.5 text-xs font-medium text-gold-soft transition-all duration-150 hover:border-gold/35 hover:bg-gold/15">
                                                 <i class="fa-solid fa-pen text-[10px]"></i>

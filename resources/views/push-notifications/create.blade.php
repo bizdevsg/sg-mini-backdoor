@@ -7,8 +7,8 @@
         $source = $draft['source'] ?? null;
         $lockedTopic = $draft['topic'] ?? null;
         $selectedTopic = old('topic', $lockedTopic?->value ?? $topics[0]->value);
-        $titleValue = old('title', $draft['title'] ?? '');
-        $descriptionValue = old('description', $draft['description'] ?? '');
+        $titleValue = old('title', $draft['title'] ?? $prefill['title'] ?? '');
+        $descriptionValue = old('description', $draft['description'] ?? $prefill['description'] ?? '');
         $sourceUrl = match (true) {
             $source instanceof \App\Models\Berita => route('berita.show', ['beritaCategory' => $source->category, 'berita' => $source]),
             $source instanceof \App\Models\Banner => route('banner.edit', $source),

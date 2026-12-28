@@ -35,6 +35,9 @@ class PushNotification extends Model
     /** Notifikasi tes dari tombol "Tes UAT"; tidak dihitung dalam jeda broadcast. */
     public const SOURCE_TEST = 'tes';
 
+    /** Notifikasi otomatis jadwal live; tidak dihitung dalam jeda broadcast. */
+    public const SOURCE_JADWAL_LIVE = 'jadwal_live';
+
     protected $attributes = [
         'status' => 'queued',
         'dry_run' => true,
@@ -89,6 +92,7 @@ class PushNotification extends Model
             self::SOURCE_BERITA => 'Berita #'.$this->source_id,
             self::SOURCE_BANNER => 'Banner #'.$this->source_id,
             self::SOURCE_TEST => 'Tes UAT',
+            self::SOURCE_JADWAL_LIVE => 'Jadwal Live #'.$this->source_id,
             default => 'Manual',
         };
     }

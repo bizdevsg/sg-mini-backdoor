@@ -121,7 +121,7 @@
                                             <p class="mt-2 max-w-xs leading-5 text-red-700">{{ $notification->error_message }}</p>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 text-xs text-smoke">{{ $notification->user?->name ?? '-' }}</td>
+                                    <td class="px-6 py-4 text-xs text-smoke">{{ $notification->user?->name ?? ($notification->source_type === \App\Models\PushNotification::SOURCE_JADWAL_LIVE ? 'Otomatis' : '-') }}</td>
                                     <td class="px-6 py-4">
                                         <div class="flex justify-end">
                                             @if ($notification->status === PushNotificationStatus::Failed)

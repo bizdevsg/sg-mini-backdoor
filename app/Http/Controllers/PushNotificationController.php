@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\PushNotificationStatus;
 use App\Enums\PushNotificationTopic;
 use App\Http\Requests\PushNotification\StorePushNotificationRequest;
-use App\Models\PushNotification;
 use App\Models\Berita;
+use App\Models\JadwalLive;
+use App\Models\PushNotification;
 use App\Support\MiniMicroNotificationClient;
 use App\Support\PushNotificationService;
 use Illuminate\Contracts\View\View;
@@ -73,8 +74,17 @@ class PushNotificationController extends Controller
             }
         }
 
+        // Dari tombol "Kirim Notif" Jadwal Live: hanya mengisi form, pengirimannya tetap manual.
+        $jadwalLive = $draft === null && $request->integer('jadwal_live_id') > 0
+            ? JadwalLive::query()->find($request->integer('jadwal_live_id'))
+            : null;
+
         return view('push-notifications.create', [
             'draft' => $draft,
+            'prefill' => $jadwalLive === null ? [] : [
+                'title' => 'Segera Live!',
+                'description' => PushNotificationService::truncate($jadwalLive->title, MiniMicroNotificationClient::DESCRIPTION_MAX),
+            ],
             'topics' => PushNotificationTopic::cases(),
             'lastLiveSend' => $draft
                 ? $this->pushNotificationService->lastLiveSendFor($draft['source_type'], $draft['source_id'])

@@ -75,7 +75,15 @@
         </div>
     </div>
 
-
+    <label for="notify_enabled" class="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" id="notify_enabled" name="notify_enabled" value="1" class="mt-0.5 h-4 w-4 accent-gold"
+            @checked(old('_token') ? old('notify_enabled') : $jadwalLive?->notify_enabled)>
+        <span>
+            <span class="block text-sm font-medium text-ivory">Kirim notifikasi otomatis</span>
+            <span class="mt-0.5 block text-[11px] text-smoke/70">Broadcast ke semua pengguna 5 menit sebelum jam
+                mulai, setiap Senin–Jumat.</span>
+        </span>
+    </label>
 </div>
 
 <div class="flex items-center justify-end gap-3 border-t border-black/6 pt-6">

@@ -11,6 +11,12 @@ class JadwalLiveRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Checkbox yang tidak dicentang tidak ikut terkirim.
+        $this->merge(['notify_enabled' => $this->boolean('notify_enabled')]);
+    }
+
     /**
      * @return array<string, array<int, string>>
      */
@@ -20,6 +26,7 @@ class JadwalLiveRequest extends FormRequest
             'title' => ['required', 'string', 'max:150'],
             'start_time' => ['required', 'date_format:H:i'],
             'live_url' => ['required', 'url', 'max:500'],
+            'notify_enabled' => ['boolean'],
         ];
     }
 
