@@ -8,6 +8,12 @@ use Illuminate\Support\Carbon;
 
 class BeritaV2Controller extends V2Controller
 {
+    /** Field v1 yang dipakai, sesuai urutan tampil. `title`, `kategori`, `image` dan `content` dibuang karena dobel. */
+    private const FIELDS = [
+        'id', 'slug', 'link', 'title_id', 'title_en', 'content_id', 'content_en', 'category', 'author', 'source',
+        'image_url', 'is_notification', 'is_breaking_news', 'breaking_news_expires_at', 'created_at', 'updated_at',
+    ];
+
     public function index(Request $request): JsonResponse
     {
         $this->validateQuery($request, [
@@ -34,7 +40,7 @@ class BeritaV2Controller extends V2Controller
         }
 
         return $this->collection($request, $items, [
-            'search' => ['title_id', 'title_en', 'author', 'source', 'slug', 'kategori', 'content_id', 'content_en'],
+            'search' => ['title_id', 'title_en', 'author', 'source', 'slug', 'category.name', 'content_id', 'content_en'],
             'sortable' => ['created_at' => 'created_at', 'updated_at' => 'updated_at', 'title' => $lang === 'en' ? 'title_en' : 'title_id'],
             'per_page' => 10,
         ]);
@@ -55,16 +61,16 @@ class BeritaV2Controller extends V2Controller
     }
 
     /**
-     * Item v1 tanpa `content`, karena isinya duplikat `content_id`.
+     * Item v1 tanpa field dobel, dengan urutan yang rapi.
      *
      * @param  array<string, mixed>  $item
      * @return array<string, mixed>
      */
     private function present(array $item): array
     {
-        unset($item['content']);
+        $item = $this->withBreakingNewsState($item);
 
-        return $this->withBreakingNewsState($item);
+        return array_combine(self::FIELDS, array_map(fn (string $field): mixed => $item[$field] ?? null, self::FIELDS));
     }
 
     /**

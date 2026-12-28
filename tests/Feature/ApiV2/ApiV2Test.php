@@ -52,7 +52,7 @@ test('v2 requires the same api key as v1', function () {
         ->assertJsonPath('error.code', 'FORBIDDEN');
 });
 
-test('v2 berita list uses the uniform envelope with the same items as v1', function () {
+test('v2 berita list uses the uniform envelope without duplicate fields', function () {
     seedApiCache('berita', [beritaItem(1, 'satu'), beritaItem(2, 'dua')]);
 
     $response = $this->getJson('/api/v2/berita', apiKeyHeaders())
@@ -60,40 +60,36 @@ test('v2 berita list uses the uniform envelope with the same items as v1', funct
         ->assertJsonPath('success', true)
         ->assertJsonPath('meta.total', 2)
         ->assertJsonPath('meta.per_page', 10)
-        ->assertJsonPath('data.0.title', 'Judul 1')
         ->assertJsonStructure(['success', 'data', 'meta', 'links' => ['self', 'prev', 'next']]);
 
-    $v1 = $this->getJson('/api/v1/berita', apiKeyHeaders())->json('data');
+    expect(array_keys($response->json('data.0')))->toBe([
+        'id', 'slug', 'link', 'title_id', 'title_en', 'content_id', 'content_en', 'category', 'author', 'source',
+        'image_url', 'is_notification', 'is_breaking_news', 'breaking_news_expires_at', 'created_at', 'updated_at',
+    ])->and($response->headers->get('X-API-Version'))->toBe('2');
 
-    expect($response->json('data'))->toBe(array_map(fn (array $item): array => array_diff_key($item, ['content' => true]), $v1))
-        ->and($response->headers->get('X-API-Version'))->toBe('2');
+    // Nama kategori tetap bisa dicari walau `kategori` tidak dikirim.
+    $this->getJson('/api/v2/berita?search=gold', apiKeyHeaders())->assertJsonPath('meta.total', 2);
 });
 
-test('v2 item payloads are identical to v1', function (string $key, string $path, array $item) {
+test('v2 values match v1 for every field it keeps', function (string $key, array $item, array $removed) {
     seedApiCache($key, [$item]);
     $id = $key === 'jadwal-live' ? $item['id'] : $item['slug'];
 
-    foreach ([$path, "{$path}/{$id}", "{$path}?lang=en"] as $url) {
-        $v1 = $this->getJson("/api/v1/{$url}", apiKeyHeaders())->assertSuccessful()->json('data');
-        $v2 = $this->getJson("/api/v2/{$url}", apiKeyHeaders())->assertSuccessful()->json('data');
+    $v1 = $this->getJson("/api/v1/{$key}/{$id}", apiKeyHeaders())->assertSuccessful()->json('data');
+    $v2 = $this->getJson("/api/v2/{$key}/{$id}", apiKeyHeaders())->assertSuccessful()->json('data');
 
-        // Satu-satunya beda: berita v2 tidak membawa `content` (duplikat `content_id`).
-        if ($key === 'berita') {
-            $v1 = isset($v1['id']) ? array_diff_key($v1, ['content' => true]) : array_map(fn (array $row): array => array_diff_key($row, ['content' => true]), $v1);
-        }
-
-        expect($v2)->toBe($v1);
-    }
+    expect($v2)->toEqual(array_diff_key($v1, array_flip($removed)))
+        ->and($this->getJson("/api/v2/{$key}", apiKeyHeaders())->json('data.0'))->toBe($v2);
 })->with([
-    'berita' => fn () => ['berita', 'berita', beritaItem(1, 'satu')],
-    'pengumuman' => fn () => ['pengumuman', 'pengumuman', [
+    'berita' => fn () => ['berita', beritaItem(1, 'satu'), ['title', 'kategori', 'image', 'content']],
+    'pengumuman' => fn () => ['pengumuman', [
         'id' => 1, 'title' => 'Libur', 'slug' => 'libur', 'content' => '<p>Tutup.</p>', 'image' => null,
         'image_url' => null, 'created_at' => '2026-12-20T10:00:00+07:00', 'updated_at' => '2026-12-20T10:00:00+07:00',
-    ]],
-    'jadwal live' => fn () => ['jadwal-live', 'jadwal-live', [
+    ], ['image']],
+    'jadwal live' => fn () => ['jadwal-live', [
         'id' => 1, 'title' => 'Pagi', 'start_time' => '08:00', 'live_url' => 'https://youtube.com/live/1',
         'created_at' => '2026-12-20T10:00:00+07:00', 'updated_at' => '2026-12-20T10:00:00+07:00',
-    ]],
+    ], []],
 ]);
 
 test('v2 berita supports fields, sort and filters', function () {
@@ -106,10 +102,10 @@ test('v2 berita supports fields, sort and filters', function () {
         ]),
     ]);
 
-    $this->getJson('/api/v2/berita?fields=title&sort=-created_at', apiKeyHeaders())
+    $this->getJson('/api/v2/berita?fields=title_id&sort=-created_at', apiKeyHeaders())
         ->assertSuccessful()
         ->assertJsonPath('data.0.id', 3)
-        ->assertJsonPath('data.0.title', 'Judul 3')
+        ->assertJsonPath('data.0.title_id', 'Judul 3')
         ->assertJsonMissingPath('data.0.slug');
 
     $this->getJson('/api/v2/berita?filter[category]=forex', apiKeyHeaders())
@@ -209,7 +205,7 @@ test('v2 answers 304 when the client already has the current version', function 
 
     $this->getJson('/api/v2/berita', apiKeyHeaders(['If-None-Match' => $etag]))
         ->assertSuccessful()
-        ->assertJsonPath('data.0.title', 'Judul Baru');
+        ->assertJsonPath('data.0.title_id', 'Judul Baru');
 });
 
 test('v2 sends rate limit headers and answers 429 in the standard error format when exceeded', function () {

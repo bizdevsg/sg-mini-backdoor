@@ -12,7 +12,7 @@ class PengumumanV2Controller extends V2Controller
         $this->validateQuery($request);
         $this->cache->ensurePengumumanCache();
 
-        return $this->collection($request, $this->cache->pengumumanItems(), [
+        return $this->collection($request, array_map($this->present(...), $this->cache->pengumumanItems()), [
             'search' => ['title', 'slug'],
             'sortable' => ['created_at' => 'created_at', 'updated_at' => 'updated_at', 'title' => 'title'],
         ]);
@@ -29,6 +29,19 @@ class PengumumanV2Controller extends V2Controller
             throw $this->notFound('Pengumuman tidak ditemukan.');
         }
 
-        return $this->single($request, $pengumuman);
+        return $this->single($request, $this->present($pengumuman));
+    }
+
+    /**
+     * Item v1 tanpa `image`, karena klien cukup memakai `image_url`.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private function present(array $item): array
+    {
+        unset($item['image']);
+
+        return $item;
     }
 }

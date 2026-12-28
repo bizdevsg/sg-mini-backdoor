@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Dasar semua endpoint API v2. Isi tiap item sama persis dengan v1 (cache JSON yang sama); yang berbeda kontraknya:
+ * Dasar semua endpoint API v2. Data berasal dari cache JSON yang sama dengan v1, tanpa field dobel. Kontraknya:
  *
  *  - sukses : { success: true, data, meta, links }
  *  - gagal  : format ApiErrorRenderer yang sama dengan v1 ({ success: false, error: {...} })
