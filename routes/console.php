@@ -17,5 +17,5 @@ Schedule::command('system-logs:prune')
     ->withoutOverlapping();
 
 Schedule::command('jadwal-live:notify')
-    ->everyMinute()
+    ->everyThirtyMinutes()
     ->withoutOverlapping(5);

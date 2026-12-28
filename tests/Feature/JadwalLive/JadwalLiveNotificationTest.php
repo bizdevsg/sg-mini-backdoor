@@ -6,6 +6,7 @@ use App\Models\PushNotification;
 use App\Models\User;
 use App\Support\ClientAreaSettingStore;
 use App\Support\PushNotificationService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Http;
 
@@ -117,6 +118,13 @@ test('admin host does not get the send button', function () {
     $this->actingAs(User::factory()->adminHost()->create())->get(route('jadwal-live.index'))
         ->assertSuccessful()
         ->assertDontSeeText('Kirim Notif');
+});
+
+test('the notification command is scheduled every thirty minutes', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->sole(fn ($event): bool => str_contains((string) $event->command, 'jadwal-live:notify'));
+
+    expect($event->expression)->toBe('*/30 * * * *');
 });
 
 test('admin can switch the automatic notification on and off', function () {

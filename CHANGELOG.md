@@ -10,6 +10,7 @@
 - Memperbaiki pesan respons 404 pengiriman notifikasi Mini Micro agar tidak langsung menyimpulkan device token hilang dan mengarahkan admin memeriksa alamat serta endpoint UAT, sambil mempertahankan pesan dari server.
 
 ### Changed
+- Pengecekan notifikasi otomatis Jadwal Live sekarang berjalan tiap 30 menit (menit 00 dan 30), sehingga jam live harus tepat di :00 atau :30 agar notifikasinya terkirim.
 - Menggabungkan menu Video dan Video Tutorial ke dalam dropdown Video di bagian Konten agar navigasi lebih ringkas.
 - Memindahkan menu Video dari bagian Sistem ke Konten agar pengelolaan video berada bersama menu konten lainnya.
 - Mengaktifkan penanda breaking news secara otomatis saat superadmin memilih notifikasi UAT agar tidak perlu mencentang dua pilihan secara manual.
