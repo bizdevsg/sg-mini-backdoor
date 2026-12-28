@@ -42,8 +42,8 @@ test('sends once per day, when the live starts', function () {
 
     $notification = PushNotification::sole();
 
-    expect($notification->title)->toBe('Live Sekarang!')
-        ->and($notification->description)->toBe('Analisa Emas')
+    expect($notification->title)->toBe('🔴 Kita Lagi Live, Yuk Gabung!')
+        ->and($notification->description)->toBe('Analisa Emas sudah dimulai. Tonton sekarang di aplikasi.')
         ->and($notification->source_type)->toBe(PushNotification::SOURCE_JADWAL_LIVE)
         ->and($notification->source_id)->toBe($jadwal->id)
         ->and($notification->user_id)->toBeNull()
@@ -105,7 +105,7 @@ test('superadmin gets a send button that prefills the notification form', functi
 
     $this->actingAs($admin)->get($url)
         ->assertSuccessful()
-        ->assertSee('value="Segera Live!"', false)
+        ->assertSee('value="🔴 Kita Lagi Live, Yuk Gabung!"', false)
         ->assertSee('Analisa Emas');
 
     expect(PushNotification::count())->toBe(0);

@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Enums\PushNotificationTopic;
 use App\Models\JadwalLive;
 use App\Models\PushNotification;
-use App\Support\MiniMicroNotificationClient;
 use App\Support\PushNotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -39,8 +38,7 @@ class SendJadwalLiveNotifications extends Command
                 try {
                     $service->dispatchBroadcast(null, [
                         'topic' => PushNotificationTopic::Announcement->value,
-                        'title' => 'Live Sekarang!',
-                        'description' => PushNotificationService::truncate($jadwal->title, MiniMicroNotificationClient::DESCRIPTION_MAX),
+                        ...PushNotificationService::jadwalLiveMessage($jadwal),
                         'source_type' => PushNotification::SOURCE_JADWAL_LIVE,
                         'source_id' => $jadwal->id,
                     ], synchronous: true);

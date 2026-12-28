@@ -81,10 +81,7 @@ class PushNotificationController extends Controller
 
         return view('push-notifications.create', [
             'draft' => $draft,
-            'prefill' => $jadwalLive === null ? [] : [
-                'title' => 'Segera Live!',
-                'description' => PushNotificationService::truncate($jadwalLive->title, MiniMicroNotificationClient::DESCRIPTION_MAX),
-            ],
+            'prefill' => $jadwalLive === null ? [] : PushNotificationService::jadwalLiveMessage($jadwalLive),
             'topics' => PushNotificationTopic::cases(),
             'lastLiveSend' => $draft
                 ? $this->pushNotificationService->lastLiveSendFor($draft['source_type'], $draft['source_id'])

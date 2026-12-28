@@ -7,6 +7,7 @@ use App\Enums\PushNotificationTopic;
 use App\Jobs\SendPushNotification;
 use App\Models\Banner;
 use App\Models\Berita;
+use App\Models\JadwalLive;
 use App\Models\PushNotification;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,22 @@ use Illuminate\Support\Str;
 
 class PushNotificationService
 {
+    /**
+     * Teks notifikasi jadwal live, dipakai kiriman otomatis dan tombol "Kirim Notif".
+     *
+     * @return array{title: string, description: string}
+     */
+    public static function jadwalLiveMessage(JadwalLive $jadwal): array
+    {
+        return [
+            'title' => '🔴 Kita Lagi Live, Yuk Gabung!',
+            'description' => self::truncate(
+                "{$jadwal->title} sudah dimulai. Tonton sekarang di aplikasi.",
+                MiniMicroNotificationClient::DESCRIPTION_MAX,
+            ),
+        ];
+    }
+
     /**
      * @return array{topic: PushNotificationTopic, title: string, description: string, source_type: string, source_id: int, source: Model}|null
      */
