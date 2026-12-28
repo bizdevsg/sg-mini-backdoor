@@ -3,9 +3,9 @@
 use App\Http\Controllers\ApiDocumentationController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BannerController;
-use App\Http\Controllers\BlockedIpController;
 use App\Http\Controllers\BeritaCategoryController;
 use App\Http\Controllers\BeritaController;
+use App\Http\Controllers\BlockedIpController;
 use App\Http\Controllers\BrochureStatsController;
 use App\Http\Controllers\BrochureVideoController;
 use App\Http\Controllers\ClientAreaSettingController;
@@ -15,9 +15,9 @@ use App\Http\Controllers\CrudUndoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EbookCategoryController;
 use App\Http\Controllers\EbookController;
+use App\Http\Controllers\GlossaryController;
 use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\JadwalLiveController;
-use App\Http\Controllers\GlossaryController;
 use App\Http\Controllers\LegalitasController;
 use App\Http\Controllers\PenghargaanController;
 use App\Http\Controllers\PrivacyPolicyController;
@@ -44,6 +44,9 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
     Route::resource('video-tutorial', TutorialVideoController::class)->parameters(['video-tutorial' => 'tutorialVideo'])->except('show')->middleware('can:manage-user-management');
     Route::resource('glosarium', GlossaryController::class)->parameters(['glosarium' => 'glossary'])->except('show');
     Route::resource('jadwal-live', JadwalLiveController::class)->parameters(['jadwal-live' => 'jadwalLive'])->except('show');
+    Route::post('/jadwal-live/{jadwalLive}/notifikasi', [JadwalLiveController::class, 'notify'])
+        ->middleware('can:send-push-notification')
+        ->name('jadwal-live.notify');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/crud-undo', CrudUndoController::class)->name('crud-undo.perform');
     Route::prefix('banner')

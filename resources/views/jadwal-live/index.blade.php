@@ -147,11 +147,19 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center justify-end gap-2">
                                             @can('send-push-notification')
-                                                <a href="{{ route('push-notifications.create', ['jadwal_live_id' => $jadwalLive->id]) }}"
-                                                    class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/10 bg-black/5 px-3.5 py-1.5 text-xs font-medium text-smoke transition-all duration-150 hover:border-gold/35 hover:text-gold-soft">
-                                                    <i class="fa-solid fa-paper-plane text-[10px]"></i>
-                                                    Kirim Notif
-                                                </a>
+                                                @php($message = \App\Support\PushNotificationService::jadwalLiveMessage($jadwalLive))
+                                                <form action="{{ route('jadwal-live.notify', $jadwalLive) }}" method="POST"
+                                                    class="inline">
+                                                    @csrf
+                                                    <button type="submit" data-confirm-submit
+                                                        data-confirm-title="{{ $isDryRun ? 'Jalankan dry run notifikasi?' : 'Kirim ke semua pengguna?' }}"
+                                                        data-confirm-message="{{ $message['title'] . "\n" . $message['description'] . "\n\n" . ($isDryRun ? 'Mode uji aktif: notifikasi tidak sampai ke pengguna.' : 'Notifikasi tidak bisa ditarik kembali.') }}"
+                                                        data-confirm-action-label="Ya, kirim"
+                                                        class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/10 bg-black/5 px-3.5 py-1.5 text-xs font-medium text-smoke transition-all duration-150 hover:border-gold/35 hover:text-gold-soft">
+                                                        <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                                                        Kirim Notif
+                                                    </button>
+                                                </form>
                                             @endcan
                                             <a href="{{ route('jadwal-live.edit', $jadwalLive) }}"
                                                 class="inline-flex items-center gap-1.5 rounded-lg border border-gold/20 bg-gold/8 px-3.5 py-1.5 text-xs font-medium text-gold-soft transition-all duration-150 hover:border-gold/35 hover:bg-gold/15">

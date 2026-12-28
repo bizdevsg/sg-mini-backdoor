@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PushNotificationStatus;
+use App\Enums\PushNotificationTopic;
 use App\Http\Requests\JadwalLive\JadwalLiveRequest;
 use App\Models\JadwalLive;
 use App\Support\ApiJsonCacheService;
+use App\Support\MiniMicroNotificationClient;
+use App\Support\PushNotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +33,7 @@ class JadwalLiveController extends Controller
 
         return view('jadwal-live.index', [
             'jadwalLives' => $jadwalLives,
+            'isDryRun' => MiniMicroNotificationClient::isDryRun(),
         ]);
     }
 
@@ -62,6 +67,36 @@ class JadwalLiveController extends Controller
         return redirect()
             ->route('jadwal-live.index')
             ->with('status', 'Jadwal live berhasil diperbarui.');
+    }
+
+    /**
+     * Kirim notifikasi manual dari daftar jadwal; konfirmasinya lewat modal.
+     */
+    public function notify(Request $request, JadwalLive $jadwalLive, PushNotificationService $pushNotificationService): RedirectResponse
+    {
+        $remaining = $pushNotificationService->cooldownRemainingSeconds();
+
+        if ($remaining > 0) {
+            return back()
+                ->with('status', 'Tunggu '.max(1, (int) ceil($remaining / 60)).' menit lagi sebelum broadcast berikutnya.')
+                ->with('status_type', 'error');
+        }
+
+        // Tanpa source_type supaya dihitung sebagai broadcast manual dan memicu jeda.
+        $notification = $pushNotificationService->dispatchBroadcast($request->user(), [
+            'topic' => PushNotificationTopic::Announcement->value,
+            ...PushNotificationService::jadwalLiveMessage($jadwalLive),
+        ], synchronous: true)->refresh();
+
+        $failed = $notification->status === PushNotificationStatus::Failed;
+
+        return back()
+            ->with('status', match (true) {
+                $failed => 'Notifikasi gagal dikirim: '.$notification->error_message,
+                $notification->status === PushNotificationStatus::DryRun => 'Dry run berhasil; notifikasi tidak dikirim ke pengguna.',
+                default => 'Notifikasi berhasil dikirim.',
+            })
+            ->with('status_type', $failed ? 'error' : null);
     }
 
     public function destroy(JadwalLive $jadwalLive): RedirectResponse

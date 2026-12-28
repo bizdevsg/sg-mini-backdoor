@@ -18,7 +18,7 @@
         </div>
 
         <div class="space-y-6 px-6 py-6">
-            <p data-confirm-modal-message class="text-sm leading-7 text-smoke">
+            <p data-confirm-modal-message class="whitespace-pre-line text-sm leading-7 text-smoke">
                 Pastikan tindakan ini memang ingin dilakukan.
             </p>
 

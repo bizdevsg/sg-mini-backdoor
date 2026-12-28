@@ -97,17 +97,39 @@ test('automatic notifications do not start the manual broadcast cooldown', funct
         ->and(app(PushNotificationService::class)->cooldownRemainingSeconds())->toBe(0);
 });
 
-test('superadmin gets a send button that prefills the notification form', function () {
+test('superadmin sends a notification directly from the schedule list', function () {
     $admin = User::factory()->superadmin()->create();
     $jadwal = jadwalAt('10:00', enabled: false);
-    $url = route('push-notifications.create', ['jadwal_live_id' => $jadwal->id]);
 
-    $this->actingAs($admin)->get(route('jadwal-live.index'))->assertSuccessful()->assertSee($url, false);
-
-    $this->actingAs($admin)->get($url)
+    $this->actingAs($admin)->get(route('jadwal-live.index'))
         ->assertSuccessful()
-        ->assertSee('value="🔴 Kita Lagi Live, Yuk Gabung!"', false)
-        ->assertSee('Analisa Emas');
+        ->assertSee(route('jadwal-live.notify', $jadwal), false)
+        ->assertSee('Analisa Emas sudah dimulai.');
+
+    $this->actingAs($admin)->from(route('jadwal-live.index'))
+        ->post(route('jadwal-live.notify', $jadwal))
+        ->assertRedirect(route('jadwal-live.index'));
+
+    $notification = PushNotification::sole();
+
+    expect($notification->user_id)->toBe($admin->id)
+        ->and($notification->title)->toBe('🔴 Kita Lagi Live, Yuk Gabung!')
+        ->and($notification->status)->not->toBe(PushNotificationStatus::Failed);
+});
+
+test('the send button respects the broadcast cooldown', function () {
+    $this->mock(PushNotificationService::class)->shouldReceive('cooldownRemainingSeconds')->andReturn(120)
+        ->shouldNotReceive('dispatchBroadcast');
+
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('jadwal-live.notify', jadwalAt('10:00')))
+        ->assertSessionHas('status_type', 'error');
+});
+
+test('admin host cannot send from the schedule list', function () {
+    $this->actingAs(User::factory()->adminHost()->create())
+        ->post(route('jadwal-live.notify', jadwalAt('10:00')))
+        ->assertForbidden();
 
     expect(PushNotification::count())->toBe(0);
 });
