@@ -13,12 +13,12 @@ use Throwable;
 
 class SendJadwalLiveNotifications extends Command
 {
-    /** Notifikasi dikirim sekian menit sebelum jam live. */
-    public const LEAD_MINUTES = 5;
+    /** Toleransi keterlambatan cron: lewat dari ini notifikasi dianggap basi. */
+    public const GRACE_MINUTES = 5;
 
     protected $signature = 'jadwal-live:notify';
 
-    protected $description = 'Kirim push notification untuk jadwal live yang segera dimulai';
+    protected $description = 'Kirim push notification untuk jadwal live yang baru dimulai';
 
     public function handle(PushNotificationService $service): int
     {
@@ -39,7 +39,7 @@ class SendJadwalLiveNotifications extends Command
                 try {
                     $service->dispatchBroadcast(null, [
                         'topic' => PushNotificationTopic::Announcement->value,
-                        'title' => 'Segera Live!',
+                        'title' => 'Live Sekarang!',
                         'description' => PushNotificationService::truncate($jadwal->title, MiniMicroNotificationClient::DESCRIPTION_MAX),
                         'source_type' => PushNotification::SOURCE_JADWAL_LIVE,
                         'source_id' => $jadwal->id,
@@ -53,16 +53,16 @@ class SendJadwalLiveNotifications extends Command
     }
 
     /**
-     * Jam live yang notifikasinya jatuh tempo sekarang: dari LEAD_MINUTES sebelum
-     * mulai sampai jam mulai. Lewat dari itu tidak dikirim karena sudah basi.
-     * Besok ikut dicek untuk jadwal yang mulai tepat setelah tengah malam.
+     * Jam live yang notifikasinya jatuh tempo sekarang: dari jam mulai sampai
+     * GRACE_MINUTES sesudahnya. Kemarin ikut dicek untuk jadwal yang mulai
+     * tepat sebelum tengah malam.
      */
     private function dueStart(JadwalLive $jadwal, CarbonImmutable $now): ?CarbonImmutable
     {
-        foreach ([$now, $now->addDay()] as $day) {
+        foreach ([$now, $now->subDay()] as $day) {
             $startsAt = $day->setTimeFromTimeString((string) $jadwal->start_time);
 
-            if ($startsAt->isWeekday() && $now->betweenIncluded($startsAt->subMinutes(self::LEAD_MINUTES), $startsAt)) {
+            if ($startsAt->isWeekday() && $now->betweenIncluded($startsAt, $startsAt->addMinutes(self::GRACE_MINUTES))) {
                 return $startsAt;
             }
         }

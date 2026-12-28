@@ -80,7 +80,7 @@
             @checked(old('_token') ? old('notify_enabled') : $jadwalLive?->notify_enabled)>
         <span>
             <span class="block text-sm font-medium text-ivory">Kirim notifikasi otomatis</span>
-            <span class="mt-0.5 block text-[11px] text-smoke/70">Broadcast ke semua pengguna 5 menit sebelum jam
+            <span class="mt-0.5 block text-[11px] text-smoke/70">Broadcast ke semua pengguna saat jam live
                 mulai, setiap Senin–Jumat.</span>
         </span>
     </label>

@@ -27,34 +27,34 @@ function jadwalAt(string $time, bool $enabled = true): JadwalLive
     ]);
 }
 
-test('sends once per day, five minutes before the live starts', function () {
+test('sends once per day, when the live starts', function () {
     $jadwal = jadwalAt('10:00');
 
     // 2026-12-28 adalah hari Senin.
-    $this->travelTo('2026-12-28 09:54:00');
+    $this->travelTo('2026-12-28 09:59:00');
     $this->artisan('jadwal-live:notify')->assertSuccessful();
     expect(PushNotification::count())->toBe(0);
 
-    $this->travelTo('2026-12-28 09:55:00');
+    $this->travelTo('2026-12-28 10:00:30');
     $this->artisan('jadwal-live:notify');
-    $this->travelTo('2026-12-28 09:56:00');
+    $this->travelTo('2026-12-28 10:01:00');
     $this->artisan('jadwal-live:notify');
 
     $notification = PushNotification::sole();
 
-    expect($notification->title)->toBe('Segera Live!')
+    expect($notification->title)->toBe('Live Sekarang!')
         ->and($notification->description)->toBe('Analisa Emas')
         ->and($notification->source_type)->toBe(PushNotification::SOURCE_JADWAL_LIVE)
         ->and($notification->source_id)->toBe($jadwal->id)
         ->and($notification->user_id)->toBeNull()
         ->and($notification->status)->not->toBe(PushNotificationStatus::Failed);
 
-    $this->travelTo('2026-12-29 09:55:00');
+    $this->travelTo('2026-12-29 10:00:00');
     $this->artisan('jadwal-live:notify');
     expect(PushNotification::count())->toBe(2);
 });
 
-test('skips weekends, disabled schedules and lives that already started', function (string $now, bool $enabled) {
+test('skips weekends, disabled schedules and lives outside the send window', function (string $now, bool $enabled) {
     jadwalAt('10:00', $enabled);
     $this->travelTo($now);
 
@@ -63,18 +63,19 @@ test('skips weekends, disabled schedules and lives that already started', functi
     expect(PushNotification::count())->toBe(0);
     Http::assertNothingSent();
 })->with([
-    'saturday' => ['2027-01-02 09:55:00', true],
-    'sunday' => ['2027-01-03 09:55:00', true],
-    'disabled' => ['2026-12-28 09:55:00', false],
-    'already started' => ['2026-12-28 10:01:00', true],
+    'saturday' => ['2027-01-02 10:00:00', true],
+    'sunday' => ['2027-01-03 10:00:00', true],
+    'disabled' => ['2026-12-28 10:00:00', false],
+    'not started yet' => ['2026-12-28 09:59:00', true],
+    'too late' => ['2026-12-28 10:06:00', true],
 ]);
 
-test('handles a live just after midnight', function () {
-    jadwalAt('00:02');
-    $this->travelTo('2026-12-28 23:58:00');
+test('handles a live just before midnight when cron runs late', function () {
+    jadwalAt('23:58');
+    $this->travelTo('2026-12-28 23:59:00');
 
     $this->artisan('jadwal-live:notify');
-    $this->travelTo('2026-12-29 00:00:00');
+    $this->travelTo('2026-12-29 00:01:00');
     $this->artisan('jadwal-live:notify');
 
     expect(PushNotification::count())->toBe(1);
@@ -83,7 +84,7 @@ test('handles a live just after midnight', function () {
 test('automatic notifications do not start the manual broadcast cooldown', function () {
     config(['services.mini_micro.broadcast_cooldown_minutes' => 5]);
     jadwalAt('10:00');
-    $this->travelTo('2026-12-28 09:55:00');
+    $this->travelTo('2026-12-28 10:00:00');
     $this->artisan('jadwal-live:notify');
     PushNotification::query()->update(['dry_run' => false, 'status' => PushNotificationStatus::Sent]);
 
