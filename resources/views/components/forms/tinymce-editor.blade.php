@@ -91,6 +91,56 @@
                 color: #fff;
             }
 
+            /* Dropdown dan popover bawaan Summernote putih, jadi harus ikut digelapkan. */
+            .note-editor .note-dropdown-menu,
+            .note-popover.popover {
+                border: 1px solid rgb(255 255 255 / 0.14);
+                background: #221d16;
+                color: #e7e2d8;
+                box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+            }
+
+            .note-editor .note-dropdown-menu .note-dropdown-item,
+            .note-editor .note-dropdown-menu .note-dropdown-item :is(h1, h2, h3, h4, h5, h6, p) {
+                color: #e7e2d8;
+            }
+
+            .note-editor .note-dropdown-menu .note-dropdown-item:hover {
+                background: rgb(255 255 255 / 0.1);
+            }
+
+            .note-editor .note-dropdown-menu .note-dropdown-item :is(pre, blockquote) {
+                border-color: rgb(255 255 255 / 0.18);
+                background: transparent;
+                color: #e7e2d8;
+            }
+
+            .note-popover .popover-content .note-btn {
+                background: transparent;
+                border-color: transparent;
+                color: #e7e2d8;
+            }
+
+            .note-popover .popover-content .note-btn:hover,
+            .note-popover .popover-content .note-btn.active {
+                background: rgb(255 255 255 / 0.12);
+                color: #fff;
+            }
+
+            .note-popover .popover-content a {
+                color: #d4b06a;
+            }
+
+            .note-popover.bottom .popover-arrow::after {
+                border-bottom-color: #221d16;
+            }
+
+            /* Kotak pemilih ukuran tabel memakai gambar berlatar putih. */
+            .note-editor .note-dimension-picker-unhighlighted,
+            .note-popover .note-dimension-picker-unhighlighted {
+                filter: invert(0.85);
+            }
+
             .note-editor .note-editable p {
                 margin: 0 0 0.5em;
             }
