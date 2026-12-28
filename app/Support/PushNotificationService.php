@@ -7,7 +7,6 @@ use App\Enums\PushNotificationTopic;
 use App\Jobs\SendPushNotification;
 use App\Models\Banner;
 use App\Models\Berita;
-use App\Models\JadwalLive;
 use App\Models\PushNotification;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -20,14 +19,11 @@ class PushNotificationService
      *
      * @return array{title: string, description: string}
      */
-    public static function jadwalLiveMessage(JadwalLive $jadwal): array
+    public static function jadwalLiveMessage(): array
     {
         return [
-            'title' => '🔴 Kita Lagi Live, Yuk Gabung!',
-            'description' => self::truncate(
-                "{$jadwal->title} sudah dimulai. Tonton sekarang di aplikasi.",
-                MiniMicroNotificationClient::DESCRIPTION_MAX,
-            ),
+            'title' => '🔴 Kita Lagi LIVE, Yuk Gabung!',
+            'description' => 'Live di TikTok @solidgold_news sedang berlangsung. Yuk, bergabung dan saksikan sekarang!',
         ];
     }
 

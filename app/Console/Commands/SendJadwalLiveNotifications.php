@@ -38,7 +38,7 @@ class SendJadwalLiveNotifications extends Command
                 try {
                     $service->dispatchBroadcast(null, [
                         'topic' => PushNotificationTopic::Announcement->value,
-                        ...PushNotificationService::jadwalLiveMessage($jadwal),
+                        ...PushNotificationService::jadwalLiveMessage(),
                         'source_type' => PushNotification::SOURCE_JADWAL_LIVE,
                         'source_id' => $jadwal->id,
                     ], synchronous: true);

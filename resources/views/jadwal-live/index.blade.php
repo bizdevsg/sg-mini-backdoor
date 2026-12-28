@@ -147,7 +147,7 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center justify-end gap-2">
                                             @can('send-push-notification')
-                                                @php($message = \App\Support\PushNotificationService::jadwalLiveMessage($jadwalLive))
+                                                @php($message = \App\Support\PushNotificationService::jadwalLiveMessage())
                                                 <form action="{{ route('jadwal-live.notify', $jadwalLive) }}" method="POST"
                                                     class="inline">
                                                     @csrf

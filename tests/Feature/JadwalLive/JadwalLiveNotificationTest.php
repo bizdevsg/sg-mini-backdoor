@@ -43,8 +43,8 @@ test('sends once per day, when the live starts', function () {
 
     $notification = PushNotification::sole();
 
-    expect($notification->title)->toBe('🔴 Kita Lagi Live, Yuk Gabung!')
-        ->and($notification->description)->toBe('Analisa Emas sudah dimulai. Tonton sekarang di aplikasi.')
+    expect($notification->title)->toBe('🔴 Kita Lagi LIVE, Yuk Gabung!')
+        ->and($notification->description)->toBe('Live di TikTok @solidgold_news sedang berlangsung. Yuk, bergabung dan saksikan sekarang!')
         ->and($notification->source_type)->toBe(PushNotification::SOURCE_JADWAL_LIVE)
         ->and($notification->source_id)->toBe($jadwal->id)
         ->and($notification->user_id)->toBeNull()
@@ -104,7 +104,7 @@ test('superadmin sends a notification directly from the schedule list', function
     $this->actingAs($admin)->get(route('jadwal-live.index'))
         ->assertSuccessful()
         ->assertSee(route('jadwal-live.notify', $jadwal), false)
-        ->assertSee('Analisa Emas sudah dimulai.');
+        ->assertSee('Live di TikTok @solidgold_news');
 
     $this->actingAs($admin)->from(route('jadwal-live.index'))
         ->post(route('jadwal-live.notify', $jadwal))
@@ -113,7 +113,7 @@ test('superadmin sends a notification directly from the schedule list', function
     $notification = PushNotification::sole();
 
     expect($notification->user_id)->toBe($admin->id)
-        ->and($notification->title)->toBe('🔴 Kita Lagi Live, Yuk Gabung!')
+        ->and($notification->title)->toBe('🔴 Kita Lagi LIVE, Yuk Gabung!')
         ->and($notification->status)->not->toBe(PushNotificationStatus::Failed);
 });
 

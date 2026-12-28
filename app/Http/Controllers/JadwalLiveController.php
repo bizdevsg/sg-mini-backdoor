@@ -85,7 +85,7 @@ class JadwalLiveController extends Controller
         // Tanpa source_type supaya dihitung sebagai broadcast manual dan memicu jeda.
         $notification = $pushNotificationService->dispatchBroadcast($request->user(), [
             'topic' => PushNotificationTopic::Announcement->value,
-            ...PushNotificationService::jadwalLiveMessage($jadwalLive),
+            ...PushNotificationService::jadwalLiveMessage(),
         ], synchronous: true)->refresh();
 
         $failed = $notification->status === PushNotificationStatus::Failed;
