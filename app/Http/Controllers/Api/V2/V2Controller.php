@@ -7,11 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Support\ApiJsonCacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Dasar semua endpoint API v2. Memakai cache JSON yang sama dengan v1, tetapi dengan kontrak seragam:
+ * Dasar semua endpoint API v2. Isi tiap item sama persis dengan v1 (cache JSON yang sama); yang berbeda kontraknya:
  *
  *  - sukses : { success: true, data, meta, links }
  *  - gagal  : format ApiErrorRenderer yang sama dengan v1 ({ success: false, error: {...} })
@@ -43,11 +42,10 @@ abstract class V2Controller extends Controller
 
     /**
      * @param  array<int, array<string, mixed>>  $items  data mentah dari cache, sudah difilter endpoint
-     * @param  array{search: array<int, string>, sortable: array<string, string>, fields: array<int, string>, default_fields: array<int, string>, per_page?: int}  $spec
-     * @param  callable(array<string, mixed>): array<string, mixed>  $transform  bentuk satu item (semua field)
+     * @param  array{search: array<int, string>, sortable: array<string, string>, per_page?: int}  $spec
      * @param  array<string, mixed>  $meta  meta tambahan
      */
-    protected function collection(Request $request, array $items, array $spec, callable $transform, array $meta = []): JsonResponse
+    protected function collection(Request $request, array $items, array $spec, array $meta = []): JsonResponse
     {
         $items = $this->cache->search($items, (string) $request->query('search', ''), $spec['search']);
         $items = $this->sort($request, $items, $spec['sortable']);
@@ -56,10 +54,8 @@ abstract class V2Controller extends Controller
         $total = count($items);
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min(max(1, (int) $request->query('page', 1)), $lastPage);
-        $fields = $this->requestedFields($request, $spec['fields'], $spec['default_fields']);
-
         $rows = array_map(
-            fn (array $item): array => $this->only($transform($item), $fields),
+            fn (array $item): array => $this->selectFields($request, $item),
             array_slice($items, ($page - 1) * $perPage, $perPage)
         );
 
@@ -81,16 +77,13 @@ abstract class V2Controller extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $row  semua field item
-     * @param  array<int, string>  $allFields
+     * @param  array<string, mixed>  $row
      */
-    protected function single(Request $request, array $row, array $allFields): JsonResponse
+    protected function single(Request $request, array $row): JsonResponse
     {
-        $fields = $this->requestedFields($request, $allFields, $allFields);
-
         return response()->json([
             'success' => true,
-            'data' => $this->only($row, $fields),
+            'data' => $this->selectFields($request, $row),
         ]);
     }
 
@@ -132,55 +125,28 @@ abstract class V2Controller extends Controller
     }
 
     /**
-     * @param  array<int, string>  $allFields
-     * @param  array<int, string>  $defaultFields
-     * @return array<int, string>
+     * Tanpa ?fields item dikembalikan utuh.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
      */
-    private function requestedFields(Request $request, array $allFields, array $defaultFields): array
+    private function selectFields(Request $request, array $row): array
     {
         $requested = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('fields', '')))));
 
         if ($requested === []) {
-            return $defaultFields;
+            return $row;
         }
 
-        $unknown = array_values(array_diff($requested, $allFields));
+        $unknown = array_values(array_diff($requested, array_keys($row)));
 
         if ($unknown !== []) {
             throw ValidationException::withMessages([
-                'fields' => ['Field tidak dikenal: '.implode(', ', $unknown).'. Pilihan: '.implode(', ', $allFields).'.'],
+                'fields' => ['Field tidak dikenal: '.implode(', ', $unknown).'. Pilihan: '.implode(', ', array_keys($row)).'.'],
             ]);
         }
 
         // id selalu ikut supaya klien bisa mengidentifikasi item.
-        return array_values(array_unique(array_merge(['id'], $requested)));
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @param  array<int, string>  $fields
-     * @return array<string, mixed>
-     */
-    private function only(array $row, array $fields): array
-    {
-        return array_intersect_key($row, array_flip($fields));
-    }
-
-    protected function plainText(?string $html): string
-    {
-        $spaced = (string) preg_replace('/<\/(p|div|li|h[1-6]|tr)>|<br\s*\/?>/i', ' ', (string) $html);
-        $text = html_entity_decode(strip_tags($spaced), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        return trim((string) preg_replace('/[\s\x{00a0}]+/u', ' ', $text));
-    }
-
-    protected function excerpt(string $plainText, int $limit = 200): string
-    {
-        return Str::limit($plainText, $limit, '…');
-    }
-
-    protected function readingTimeMinutes(string $plainText): int
-    {
-        return max(1, (int) ceil(str_word_count($plainText) / 200));
+        return array_intersect_key($row, array_flip(['id', ...$requested]));
     }
 }

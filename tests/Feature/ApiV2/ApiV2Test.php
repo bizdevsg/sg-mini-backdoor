@@ -31,6 +31,7 @@ function beritaItem(int $id, string $slug, array $overrides = []): array
         'kategori' => 'Gold',
         'category' => ['id' => 1, 'name' => 'Gold', 'slug' => 'gold'],
         'slug' => $slug,
+        'link' => "https://sg-berjangka.com/id/news/{$slug}",
         'content' => '<p>Isi berita satu.</p>',
         'content_id' => '<p>Isi berita satu.</p>',
         'content_en' => '<p>News body one.</p>',
@@ -51,7 +52,7 @@ test('v2 requires the same api key as v1', function () {
         ->assertJsonPath('error.code', 'FORBIDDEN');
 });
 
-test('v2 berita list uses the uniform envelope and leaves the full content out by default', function () {
+test('v2 berita list uses the uniform envelope with the same items as v1', function () {
     seedApiCache('berita', [beritaItem(1, 'satu'), beritaItem(2, 'dua')]);
 
     $response = $this->getJson('/api/v2/berita', apiKeyHeaders())
@@ -60,29 +61,40 @@ test('v2 berita list uses the uniform envelope and leaves the full content out b
         ->assertJsonPath('meta.total', 2)
         ->assertJsonPath('meta.per_page', 10)
         ->assertJsonPath('data.0.title', 'Judul 1')
-        ->assertJsonPath('data.0.excerpt', 'Isi berita satu.')
-        ->assertJsonPath('data.0.language', 'id')
-        ->assertJsonPath('data.0.reading_time', 1)
-        ->assertJsonStructure(['success', 'data' => [['id', 'slug', 'title', 'excerpt', 'category']], 'meta', 'links' => ['self', 'prev', 'next']]);
+        ->assertJsonStructure(['success', 'data', 'meta', 'links' => ['self', 'prev', 'next']]);
 
-    expect($response->json('data.0'))->not->toHaveKey('content')
+    $v1 = $this->getJson('/api/v1/berita', apiKeyHeaders())->json('data');
+
+    expect($response->json('data'))->toBe(array_map(fn (array $item): array => array_diff_key($item, ['content' => true]), $v1))
         ->and($response->headers->get('X-API-Version'))->toBe('2');
 });
 
-test('v2 berita can return a single language and falls back to indonesian when the translation is empty', function () {
-    seedApiCache('berita', [
-        beritaItem(1, 'satu'),
-        beritaItem(2, 'dua', ['title_en' => '', 'content_en' => '']),
-    ]);
+test('v2 item payloads are identical to v1', function (string $key, string $path, array $item) {
+    seedApiCache($key, [$item]);
+    $id = $key === 'jadwal-live' ? $item['id'] : $item['slug'];
 
-    $this->getJson('/api/v2/berita?lang=en&fields=title,content,language&sort=created_at', apiKeyHeaders())
-        ->assertSuccessful()
-        ->assertJsonPath('data.0.title', 'Title 1')
-        ->assertJsonPath('data.0.content', '<p>News body one.</p>')
-        ->assertJsonPath('data.0.language', 'en')
-        ->assertJsonPath('data.1.title', 'Judul 2')
-        ->assertJsonPath('data.1.language', 'id');
-});
+    foreach ([$path, "{$path}/{$id}", "{$path}?lang=en"] as $url) {
+        $v1 = $this->getJson("/api/v1/{$url}", apiKeyHeaders())->assertSuccessful()->json('data');
+        $v2 = $this->getJson("/api/v2/{$url}", apiKeyHeaders())->assertSuccessful()->json('data');
+
+        // Satu-satunya beda: berita v2 tidak membawa `content` (duplikat `content_id`).
+        if ($key === 'berita') {
+            $v1 = isset($v1['id']) ? array_diff_key($v1, ['content' => true]) : array_map(fn (array $row): array => array_diff_key($row, ['content' => true]), $v1);
+        }
+
+        expect($v2)->toBe($v1);
+    }
+})->with([
+    'berita' => fn () => ['berita', 'berita', beritaItem(1, 'satu')],
+    'pengumuman' => fn () => ['pengumuman', 'pengumuman', [
+        'id' => 1, 'title' => 'Libur', 'slug' => 'libur', 'content' => '<p>Tutup.</p>', 'image' => null,
+        'image_url' => null, 'created_at' => '2026-12-20T10:00:00+07:00', 'updated_at' => '2026-12-20T10:00:00+07:00',
+    ]],
+    'jadwal live' => fn () => ['jadwal-live', 'jadwal-live', [
+        'id' => 1, 'title' => 'Pagi', 'start_time' => '08:00', 'live_url' => 'https://youtube.com/live/1',
+        'created_at' => '2026-12-20T10:00:00+07:00', 'updated_at' => '2026-12-20T10:00:00+07:00',
+    ]],
+]);
 
 test('v2 berita supports fields, sort and filters', function () {
     seedApiCache('berita', [
@@ -140,7 +152,8 @@ test('v2 berita show returns the full article and a structured 404', function ()
     $this->getJson('/api/v2/berita/satu', apiKeyHeaders())
         ->assertSuccessful()
         ->assertJsonPath('success', true)
-        ->assertJsonPath('data.content', '<p>Isi berita satu.</p>')
+        ->assertJsonPath('data.content_id', '<p>Isi berita satu.</p>')
+        ->assertJsonMissingPath('data.content')
         ->assertJsonPath('data.slug', 'satu');
 
     $this->getJson('/api/v2/berita/tidak-ada', apiKeyHeaders())
@@ -150,25 +163,7 @@ test('v2 berita show returns the full article and a structured 404', function ()
         ->assertJsonPath('error.message', 'Berita tidak ditemukan.');
 });
 
-test('v2 pengumuman gives a plain text excerpt without html', function () {
-    seedApiCache('pengumuman', [[
-        'id' => 1, 'title' => 'Libur Natal', 'slug' => 'libur-natal',
-        'content' => '<h3>Libur</h3><p>Kantor <strong>tutup</strong> pada 25&nbsp;Desember.</p>',
-        'image' => null, 'image_url' => null,
-        'created_at' => '2026-12-20T10:00:00+07:00', 'updated_at' => '2026-12-20T10:00:00+07:00',
-    ]]);
-
-    $this->getJson('/api/v2/pengumuman', apiKeyHeaders())
-        ->assertSuccessful()
-        ->assertJsonPath('data.0.excerpt', 'Libur Kantor tutup pada 25 Desember.')
-        ->assertJsonMissingPath('data.0.content');
-
-    $this->getJson('/api/v2/pengumuman/libur-natal', apiKeyHeaders())
-        ->assertSuccessful()
-        ->assertJsonPath('data.content', '<h3>Libur</h3><p>Kantor <strong>tutup</strong> pada 25&nbsp;Desember.</p>');
-});
-
-test('v2 jadwal live marks the next session using Jakarta time', function () {
+test('v2 jadwal live reports the next session using Jakarta time', function () {
     $item = fn (int $id, string $title, string $time) => [
         'id' => $id, 'title' => $title, 'start_time' => $time, 'live_url' => 'https://youtube.com/live/'.$id,
         'created_at' => '2026-12-20T10:00:00+07:00', 'updated_at' => '2026-12-20T10:00:00+07:00',
@@ -181,9 +176,7 @@ test('v2 jadwal live marks the next session using Jakarta time', function () {
     $this->getJson('/api/v2/jadwal-live', apiKeyHeaders())
         ->assertSuccessful()
         ->assertJsonPath('meta.next_live.id', 2)
-        ->assertJsonPath('meta.next_live.starts_today', true)
-        ->assertJsonPath('data.0.is_next', false)
-        ->assertJsonPath('data.1.is_next', true);
+        ->assertJsonPath('meta.next_live.starts_today', true);
 
     // 17:30 UTC = 00:30 WIB (hari berikutnya) -> sesi paling pagi hari itu.
     Carbon::setTestNow(Carbon::parse('2026-12-23 17:30:00', 'UTC'));
@@ -212,7 +205,7 @@ test('v2 answers 304 when the client already has the current version', function 
     $this->getJson('/api/v2/berita', apiKeyHeaders(['If-None-Match' => $etag]))
         ->assertStatus(304);
 
-    seedApiCache('berita', [beritaItem(1, 'satu', ['title_id' => 'Judul Baru'])]);
+    seedApiCache('berita', [beritaItem(1, 'satu', ['title' => 'Judul Baru', 'title_id' => 'Judul Baru'])]);
 
     $this->getJson('/api/v2/berita', apiKeyHeaders(['If-None-Match' => $etag]))
         ->assertSuccessful()

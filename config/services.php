@@ -46,6 +46,10 @@ return [
         'api_key' => env('TINYMCE_API_KEY'),
     ],
 
+    'website' => [
+        'news_url' => env('WEBSITE_NEWS_URL', 'https://sg-berjangka.com/id/news'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

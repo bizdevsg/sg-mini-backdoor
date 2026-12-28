@@ -24,7 +24,9 @@ class BeritaResource extends JsonResource
                 'slug' => $this->category->slug,
             ] : null,
             'slug' => $this->slug,
-            'content' => $this->content_for_display,
+            // Halaman berita di website; versi Inggris belum ada.
+            'link' => rtrim((string) config('services.website.news_url'), '/').'/'.$this->slug,
+            'content' =>$this->content_for_display,
             'content_id' => $this->content_for_display,
             'content_en' => $this->content_en_for_display,
             'image' => $this->image,

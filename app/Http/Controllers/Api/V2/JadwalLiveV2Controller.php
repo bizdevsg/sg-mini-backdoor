@@ -11,8 +11,6 @@ class JadwalLiveV2Controller extends V2Controller
     /** Jadwal live adalah jadwal harian (jam saja), jadi "sekarang" selalu dihitung dalam waktu Jakarta. */
     private const TIMEZONE = 'Asia/Jakarta';
 
-    private const FIELDS = ['id', 'title', 'start_time', 'live_url', 'is_next', 'created_at', 'updated_at'];
-
     public function index(Request $request): JsonResponse
     {
         $this->validateQuery($request);
@@ -25,9 +23,7 @@ class JadwalLiveV2Controller extends V2Controller
         return $this->collection($request, $items, [
             'search' => ['title'],
             'sortable' => ['start_time' => 'start_time', 'title' => 'title', 'created_at' => 'created_at'],
-            'fields' => self::FIELDS,
-            'default_fields' => self::FIELDS,
-        ], fn (array $item): array => $this->present($item, $next['id'] ?? null), [
+        ], [
             'server_time' => $now->toIso8601String(),
             'next_live' => $next,
         ]);
@@ -45,9 +41,7 @@ class JadwalLiveV2Controller extends V2Controller
             throw $this->notFound('Jadwal live tidak ditemukan.');
         }
 
-        $next = $this->nextLive($items, Carbon::now(self::TIMEZONE)->startOfMinute());
-
-        return $this->single($request, $this->present($jadwal, $next['id'] ?? null), self::FIELDS);
+        return $this->single($request, $jadwal);
     }
 
     /**
@@ -73,23 +67,6 @@ class JadwalLiveV2Controller extends V2Controller
             'title' => $pick['title'],
             'start_time' => $pick['start_time'],
             'starts_today' => $upcoming !== null,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $item
-     * @return array<string, mixed>
-     */
-    private function present(array $item, ?int $nextId): array
-    {
-        return [
-            'id' => $item['id'],
-            'title' => $item['title'],
-            'start_time' => $item['start_time'],
-            'live_url' => $item['live_url'] ?? null,
-            'is_next' => $nextId !== null && $item['id'] === $nextId,
-            'created_at' => $item['created_at'] ?? null,
-            'updated_at' => $item['updated_at'] ?? null,
         ];
     }
 }
