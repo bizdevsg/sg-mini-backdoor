@@ -1,5 +1,21 @@
 ## [Unreleased]
 
+### Added
+- Max. Lot pada Specs Produk boleh dikosongkan (API mengirim `null`).
+- Specs Produk memakai penanda Coming Soon (menggantikan aktif/nonaktif); semua produk dikirim API dengan field `coming_soon`.
+- Menu Testimoni (foto, nama, pekerjaan, testimoni) dan Specs Produk (long name, short name, minimal deposit, contract size, min/max lot, margin, komisi, spread) di Brosur Interaktif, beserta API publik `GET /api/v2/brochure/testimonials` dan `GET /api/v2/brochure/products`. Perlu menjalankan migration.
+- Lokasi pengunjung brosur (peta dunia, peringkat negara, dan tabel kota) di halaman Statistik; peta memakai jsVectorMap dari CDN jsDelivr. Lokasi diperkirakan dari IP memakai database GeoLite2 lokal. Perlu package `geoip2/geoip2`, file `storage/app/geoip/GeoLite2-City.mmdb`, dan migration.
+- Tombol Copy Link di menu Sales, memakai variabel baru `PRODUCT_SITE_URL` (alamat situs brosur). Isi variabel ini di `.env` server.
+- Tombol Hapus di Sales, Video Brosur, Testimoni, dan Specs Produk, dengan konfirmasi dan undo.
+- Halaman indeks Brosur Interaktif (`/brosur`) berisi menu Sales, Statistik, dan Video Brosur; menu di sidebar kini langsung membuka halaman ini.
+- Video brosur bisa diupload sebagai file WebM (maksimal 50 MB). Link YouTube tetap bisa dipakai sebagai pilihan lain, dan video lama tetap tampil sampai diganti.
+
+### Changed
+- API brosur sekarang wajib API key, Origin yang terdaftar, dan ikut blacklist IP. Frontend brosur harus mengirim header `X-API-Key`.
+- Endpoint brosur digabung ke grup API v2: ikut tercatat di log API (IP dan user agent pengunjung), batas 120 request per menit, dan header cache v2.
+- Error dan akses ditolak pada endpoint brosur kini ikut dicatat di System Logs kategori Error (termasuk IP), sama seperti API lain; pengecualian privasi sebelumnya dicabut.
+- API publik brosur (`/sales/{slug}`, `/brochure/events`, `/brochure/videos`) dipindah dari `/api/v1` ke `/api/v2`. Alamat v1 sudah tidak tersedia, jadi frontend brosur harus diperbarui bersamaan dengan deploy.
+
 ### Fixed
 - Mendaftarkan modul API Video YouTube, Video Tutorial, Banner Promo, Banner Reguler, dan Glosarium di katalog System Logs sehingga tidak lagi terbaca Unknown pada log API baru; log lama tetap tersimpan dengan subject Unknown.
 - Memperjelas pesan validasi dan petunjuk pilihan notifikasi breaking news UAT agar penyebab error dan kebutuhan mencentang breaking news mudah diketahui.
@@ -29,6 +45,8 @@
 - Mengabaikan folder koleksi Bruno dan Postman yang belum dilacak Git agar koleksi lokal tidak ikut ditambahkan ke repository.
 
 ### Added
+- Menambahkan instruksi untuk memperbarui koleksi Bruno saat API berubah agar dokumentasi dan request pengujian tetap sesuai dengan implementasi.
+- Menambahkan instruksi keselamatan command, lokalisasi, dan pengelolaan changelog di `CLAUDE.md` agar panduan tersebut tersedia bagi pengembang dan asisten proyek.
 - Log file Laravel sekarang harian (`laravel-YYYY-MM-DD.log`, default `LOG_STACK=daily`) dan otomatis dihapus setelah `LOG_DAILY_DAYS` hari (default 14).
 - System Logs (menu Login/API/Data) sekarang disimpan sebagai file harian per kategori di `storage/logs/activity/{kategori}/YYYY-MM-DD.log` (satu baris JSON per aktivitas), bukan lagi di tabel database. Lokasi bisa diubah lewat `SYSTEM_LOG_PATH`; kegagalan menulis log tidak lagi menggagalkan request.
 - Tampilan halaman System Logs diganti dari gaya terminal git menjadi log explorer: histogram volume log dan strip error di atas, lalu daftar log padat dengan kolom waktu dan field `key: value` berwarna (event, user, IP, method, path, status, durasi, context, message); log ditampilkan per hari (default hari ini) dengan navigasi tanggal, filter, dan rentang kustom. Teks deskripsi dan JSON context diwarnai dengan escape HTML penuh.

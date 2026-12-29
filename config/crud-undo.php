@@ -3,6 +3,9 @@
 use App\Models\Banner;
 use App\Models\Berita;
 use App\Models\BeritaCategory;
+use App\Models\BrochureProduct;
+use App\Models\BrochureTestimonial;
+use App\Models\BrochureVideo;
 use App\Models\ClientAreaTiktokVideo;
 use App\Models\CompanyProfile;
 use App\Models\Ebook;
@@ -52,5 +55,8 @@ return [
         PrivacyPolicy::class => ['label' => 'Kebijakan privasi', 'files' => []],
         User::class => ['label' => 'User', 'files' => []],
         Sales::class => ['label' => 'Sales', 'files' => []],
+        BrochureVideo::class => ['label' => 'Video brosur', 'files' => ['file_path']],
+        BrochureTestimonial::class => ['label' => 'Testimoni', 'files' => ['photo_path']],
+        BrochureProduct::class => ['label' => 'Specs produk', 'files' => []],
     ],
 ];

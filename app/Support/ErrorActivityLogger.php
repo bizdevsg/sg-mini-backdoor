@@ -22,20 +22,11 @@ use Throwable;
  * Yang tidak dicatat: validasi form (ValidationException) dan redirect ke login
  * (AuthenticationException), karena itu alur normal pengguna, bukan error.
  *
- * Pengecualian: endpoint publik pengunjung (/api/v1/brochure*, /api/v1/sales*) tidak dicatat
- * demi privasi pengunjung (IP tidak boleh tersimpan).
- *
  * Tidak pernah menyimpan payload, query string, atau pesan exception internal
  * (pesan QueryException memuat nilai SQL); untuk error non-HTTP hanya kelas dan lokasi.
  */
 class ErrorActivityLogger
 {
-    /**
-     * API publik pengunjung (brosur dan sales) tidak boleh menyimpan data pengunjung, termasuk IP,
-     * jadi errornya (404, 429, dst.) juga tidak dicatat.
-     */
-    private const PRIVACY_EXEMPT_PATHS = ['api/v1/brochure', 'api/v1/brochure/*', 'api/v1/sales', 'api/v1/sales/*'];
-
     private const LABELS = [
         400 => ['bad_request', 'Permintaan tidak valid'],
         401 => ['unauthorized', 'Tidak terautentikasi'],
@@ -50,10 +41,6 @@ class ErrorActivityLogger
     public static function record(Throwable $e, Request $request): void
     {
         try {
-            if ($request->is(self::PRIVACY_EXEMPT_PATHS)) {
-                return;
-            }
-
             $status = self::statusFor($e);
 
             if ($status === null || $status < 400) {

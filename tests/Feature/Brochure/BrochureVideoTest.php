@@ -6,6 +6,7 @@ use App\Models\SystemActivityLog;
 use App\Models\User;
 use App\Support\ApiJsonCacheService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
@@ -13,6 +14,11 @@ uses(LazilyRefreshDatabase::class);
 beforeEach(function () {
     Storage::fake('public');
 });
+
+function webmFile(string $name = 'video.webm', string $mime = 'video/webm', int $kilobytes = 100): UploadedFile
+{
+    return UploadedFile::fake()->create($name, $kilobytes, $mime);
+}
 
 function videoPayload(array $overrides = []): array
 {
@@ -79,6 +85,18 @@ test('video can be created from a youtube embed url', function () {
         ->and($video->sort_order)->toBe(1);
 });
 
+test('video can be created from a webm upload', function () {
+    $this->actingAs(User::factory()->superadmin()->create())
+        ->post(route('brochure-videos.store'), videoPayload(['external_url' => '', 'video_file' => webmFile()]))
+        ->assertRedirect(route('brochure-videos.index'));
+
+    $video = BrochureVideo::query()->sole();
+
+    expect($video->external_url)->toBeNull()
+        ->and($video->file_path)->toEndWith('.webm');
+    Storage::disk('public')->assertExists($video->file_path);
+});
+
 test('new videos go to the end', function () {
     BrochureVideo::factory()->create(['sort_order' => 4]);
 
@@ -111,8 +129,13 @@ test('invalid input is rejected without storing anything', function (Closure $ov
 })->with([
     'judul kosong' => [fn () => ['title' => ''], 'title'],
     'deskripsi terlalu panjang' => [fn () => ['summary' => str_repeat('a', 1001)], 'summary'],
-    'tanpa link' => [fn () => ['external_url' => ''], 'external_url'],
-    'file mp4' => [fn () => ['external_url' => 'https://cdn.example.com/a.mp4'], 'external_url'],
+    'tanpa video' => [fn () => ['external_url' => ''], 'video_file'],
+    'file mp4' => [fn () => ['external_url' => '', 'video_file' => webmFile('a.mp4', 'video/mp4')], 'video_file'],
+    'mp4 diganti nama' => [fn () => ['external_url' => '', 'video_file' => webmFile('a.webm', 'video/mp4')], 'video_file'],
+    'ekstensi salah' => [fn () => ['external_url' => '', 'video_file' => webmFile('a.mp4')], 'video_file'],
+    'terlalu besar' => [fn () => ['external_url' => '', 'video_file' => webmFile(kilobytes: BrochureVideo::MAX_FILE_KILOBYTES + 1)], 'video_file'],
+    'file dan link sekaligus' => [fn () => ['video_file' => webmFile()], 'external_url'],
+    'link file mp4' => [fn () => ['external_url' => 'https://cdn.example.com/a.mp4'], 'external_url'],
     'bukan youtube' => [fn () => ['external_url' => 'https://www.tiktok.com/@a/video/123'], 'external_url'],
 ]);
 
@@ -141,7 +164,7 @@ test('generated video id fits the column and works in event data', function (str
 
     expect($key)->toMatch($pattern)->and(strlen($key))->toBeLessThanOrEqual(64);
 
-    $this->postJson('/api/v1/brochure/events', ['event' => 'video_play', 'data' => ['video' => $key]])
+    $this->postJson('/api/v2/brochure/events', ['event' => 'video_play', 'data' => ['video' => $key]])
         ->assertStatus(202);
 })->with([
     'hanya simbol' => ['!!!', '/\Avideo-[a-z0-9]{6}\z/'],
@@ -165,6 +188,22 @@ test('editing keeps or replaces the youtube link and drops a legacy upload', fun
     // Video berbasis link tidak boleh kehilangan sumbernya, tapi boleh dikosongkan saat edit.
     $this->put(route('brochure-videos.update', $video), videoPayload(['external_url' => '']))->assertValid();
     expect($video->fresh()->external_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK');
+});
+
+test('a webm upload replaces the youtube link and can be swapped back', function () {
+    $this->actingAs(User::factory()->superadmin()->create());
+    $video = BrochureVideo::factory()->create();
+
+    // Link lama masih terisi di form edit; file baru tetap menang.
+    $this->put(route('brochure-videos.update', $video), videoPayload(['external_url' => $video->external_url, 'video_file' => webmFile()]))
+        ->assertValid();
+    $path = $video->fresh()->file_path;
+    expect($path)->toEndWith('.webm')->and($video->fresh()->external_url)->toBeNull();
+
+    $this->put(route('brochure-videos.update', $video), videoPayload())->assertValid();
+    expect($video->fresh()->file_path)->toBeNull()
+        ->and($video->fresh()->external_url)->toBe('https://www.youtube.com/embed/AbCdEfGhIjK');
+    Storage::disk('public')->assertMissing($path);
 });
 
 test('videos can be reordered', function () {
@@ -198,7 +237,7 @@ test('status can be toggled and is logged without a delete route', function () {
     $this->patch(route('brochure-videos.status', $video), ['is_active' => 0])->assertRedirect();
     expect($video->fresh()->is_active)->toBeFalse()
         ->and(SystemActivityLog::query()->where('category', 'data')->sole()->subject)->toBe('brochure-videos')
-        ->and(app('router')->has('brochure-videos.destroy'))->toBeFalse();
+        ->and(app('router')->has('brochure-videos.destroy'))->toBeTrue();
 });
 
 test('public api returns only active videos in order with four fields', function () {
@@ -207,7 +246,7 @@ test('public api returns only active videos in order with four fields', function
     BrochureVideo::factory()->inactive()->create(['key' => 'mati', 'sort_order' => 0]);
     app(ApiJsonCacheService::class)->refreshBrochureVideo();
 
-    $this->getJson('http://admin.example.test/api/v1/brochure/videos')
+    $this->getJson('http://admin.example.test/api/v2/brochure/videos')
         ->assertOk()
         ->assertExactJson(['data' => [
             ['id' => 'satu', 'title' => 'Satu', 'summary' => 'Pertama', 'src' => 'https://admin.example.test/storage/brochure-videos/satu.mp4'],
@@ -220,30 +259,30 @@ test('uploaded video src follows the requested domain like other uploads and is 
     BrochureVideo::factory()->create(['external_url' => null, 'file_path' => 'brochure-videos/a.mp4']);
     app(ApiJsonCacheService::class)->refreshBrochureVideo();
 
-    expect($this->getJson("{$origin}/api/v1/brochure/videos")->json('data.0.src'))
+    expect($this->getJson("{$origin}/api/v2/brochure/videos")->json('data.0.src'))
         ->toBe('https://media.example.com/storage/brochure-videos/a.mp4');
 })->with(['https://media.example.com', 'http://media.example.com']);
 
 test('public api returns an empty list when there are no videos', function () {
     app(ApiJsonCacheService::class)->refreshBrochureVideo();
 
-    $this->getJson('/api/v1/brochure/videos')->assertOk()->assertExactJson(['data' => []]);
+    $this->getJson('/api/v2/brochure/videos')->assertOk()->assertExactJson(['data' => []]);
 });
 
 test('public api has cors rate limit and no visitor logging', function () {
     $this->withHeader('Origin', 'https://bizdevsg.github.io')
-        ->getJson('/api/v1/brochure/videos')
+        ->getJson('/api/v2/brochure/videos')
         ->assertHeader('Access-Control-Allow-Origin', 'https://bizdevsg.github.io');
 
     $this->withHeader('Origin', 'https://evil.example')
-        ->getJson('/api/v1/brochure/videos')
+        ->getJson('/api/v2/brochure/videos')
         ->assertHeaderMissing('Access-Control-Allow-Origin');
 
     foreach (range(1, 58) as $ignored) {
-        $this->getJson('/api/v1/brochure/videos')->assertOk();
+        $this->getJson('/api/v2/brochure/videos')->assertOk();
     }
 
-    $this->getJson('/api/v1/brochure/videos')->assertTooManyRequests();
+    $this->getJson('/api/v2/brochure/videos')->assertTooManyRequests();
 
     expect(SystemActivityLog::query()->count())->toBe(0);
 });
@@ -253,8 +292,8 @@ test('public api cache follows admin changes without manual refresh', function (
 
     $this->post(route('brochure-videos.store'), videoPayload(['title' => 'Cache Video']))->assertRedirect();
     $video = BrochureVideo::query()->sole();
-    $this->getJson('/api/v1/brochure/videos')->assertOk()->assertJsonPath('data.0.title', 'Cache Video');
+    $this->getJson('/api/v2/brochure/videos')->assertOk()->assertJsonPath('data.0.title', 'Cache Video');
 
     $this->patch(route('brochure-videos.status', $video), ['is_active' => 0]);
-    $this->getJson('/api/v1/brochure/videos')->assertOk()->assertExactJson(['data' => []]);
+    $this->getJson('/api/v2/brochure/videos')->assertOk()->assertExactJson(['data' => []]);
 });

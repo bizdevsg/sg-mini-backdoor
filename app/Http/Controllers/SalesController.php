@@ -82,6 +82,14 @@ class SalesController extends Controller
             ->with('status', 'Sales berhasil diperbarui.');
     }
 
+    public function destroy(Sales $sales): RedirectResponse
+    {
+        $sales->delete();
+        $this->apiJsonCacheService->refreshSales();
+
+        return redirect()->route('sales.index')->with('status', 'Sales berhasil dihapus.');
+    }
+
     public function updateStatus(UpdateSalesStatusRequest $request, Sales $sales): RedirectResponse
     {
         $isActive = $request->boolean('is_active');

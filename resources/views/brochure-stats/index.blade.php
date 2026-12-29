@@ -100,5 +100,7 @@
             </div>
         </div>
 
+        @include('brochure-stats.partials.locations')
+
     </section>
 @endsection

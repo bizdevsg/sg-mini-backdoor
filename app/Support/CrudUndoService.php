@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Banner;
+use App\Models\BrochureVideo;
+use App\Models\Sales;
 use App\Models\Berita;
 use App\Models\BeritaCategory;
 use App\Models\ClientAreaTiktokVideo;
@@ -163,6 +165,8 @@ class CrudUndoService
     {
         match ($modelType) {
             Banner::class => $this->apiJsonCacheService->refreshBanner(),
+            Sales::class => $this->apiJsonCacheService->refreshSales(),
+            BrochureVideo::class => $this->apiJsonCacheService->refreshBrochureVideo(),
             Produk::class => $this->apiJsonCacheService->refreshProduk(),
             Informasi::class => $this->apiJsonCacheService->refreshPengumuman(),
             Ebook::class, EbookCategory::class => $this->refreshEbookCache(),

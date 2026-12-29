@@ -288,6 +288,9 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
                 ->whereIn('category', ['login', 'api', 'data', 'error'])
                 ->name('show');
         });
+    Route::view('/brosur', 'brochure.index')
+        ->middleware('can:manage-brochure')
+        ->name('brochure.index');
     Route::get('/brosur/statistik', [BrochureStatsController::class, 'index'])
         ->middleware('can:manage-brochure')
         ->name('brochure-stats.index');
@@ -302,7 +305,25 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
             Route::put('/{brochureVideo}', [BrochureVideoController::class, 'update'])->name('update');
             Route::patch('/{brochureVideo}/status', [BrochureVideoController::class, 'updateStatus'])->name('status');
             Route::patch('/{brochureVideo}/move', [BrochureVideoController::class, 'move'])->name('move');
+            Route::delete('/{brochureVideo}', [BrochureVideoController::class, 'destroy'])->name('destroy');
         });
+    foreach ([
+        'testimoni' => ['brochure-testimonials', \App\Http\Controllers\BrochureTestimonialController::class, 'testimonial'],
+        'specs-produk' => ['brochure-products', \App\Http\Controllers\BrochureProductController::class, 'product'],
+    ] as $path => [$name, $controller, $parameter]) {
+        Route::prefix("brosur/{$path}")
+            ->name("{$name}.")
+            ->middleware('can:manage-brochure')
+            ->group(function () use ($controller, $parameter) {
+                Route::get('/', [$controller, 'index'])->name('index');
+                Route::get('/create', [$controller, 'create'])->name('create');
+                Route::post('/', [$controller, 'store'])->name('store');
+                Route::get("/{{$parameter}}/edit", [$controller, 'edit'])->name('edit');
+                Route::put("/{{$parameter}}", [$controller, 'update'])->name('update');
+                Route::patch("/{{$parameter}}/status", [$controller, 'updateStatus'])->name('status');
+                Route::delete("/{{$parameter}}", [$controller, 'destroy'])->name('destroy');
+            });
+    }
     Route::prefix('brosur/sales')
         ->name('sales.')
         ->middleware('can:manage-brochure')
@@ -313,6 +334,7 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
             Route::get('/{sales}/edit', [SalesController::class, 'edit'])->name('edit');
             Route::put('/{sales}', [SalesController::class, 'update'])->name('update');
             Route::patch('/{sales}/status', [SalesController::class, 'updateStatus'])->name('status');
+            Route::delete('/{sales}', [SalesController::class, 'destroy'])->name('destroy');
         });
     Route::post('/tinymce/images', TinyMceImageController::class)->name('tinymce.images.store');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

@@ -32,6 +32,8 @@ class SystemActivitySubjectCatalog
             'video-youtube' => 'Video YouTube',
             'video-tutorial' => 'Video Tutorial',
             'massages' => 'Massages',
+            'sales' => 'Sales Brosur',
+            'brochure' => 'Brosur Interaktif',
             'keamanan' => 'Keamanan',
             'unknown' => 'Unknown',
         ];
@@ -71,6 +73,8 @@ class SystemActivitySubjectCatalog
             'push-notifications' => 'Notifikasi Push',
             'sales' => 'Sales Brosur',
             'brochure-videos' => 'Video Brosur',
+            'brochure-testimonials' => 'Testimoni Brosur',
+            'brochure-products' => 'Specs Produk Brosur',
             'unknown' => 'Unknown',
         ];
     }

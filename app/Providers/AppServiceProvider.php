@@ -47,6 +47,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by('brochure-events|'.$request->ip());
         });
 
+        RateLimiter::for('brochure-content', function (Request $request): Limit {
+            return Limit::perMinute(60)->by('brochure-content|'.$request->ip());
+        });
+
         RateLimiter::for('brochure-videos', function (Request $request): Limit {
             return Limit::perMinute(60)->by('brochure-videos|'.$request->ip());
         });

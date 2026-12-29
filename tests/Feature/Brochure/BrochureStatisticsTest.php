@@ -24,7 +24,7 @@ test('every allowed event is stored with its sales', function () {
     $sales = Sales::factory()->create(['slug' => 'luna-abc123']);
 
     foreach (BrochureEvent::EVENTS as $event) {
-        $this->postJson('/api/v1/brochure/events', ['event' => $event, 'slug' => 'luna-abc123'])
+        $this->postJson('/api/v2/brochure/events', ['event' => $event, 'slug' => 'luna-abc123'])
             ->assertStatus(202)
             ->assertExactJson(['message' => 'Event diterima.']);
     }
@@ -35,7 +35,7 @@ test('every allowed event is stored with its sales', function () {
 test('slug is optional and unknown slugs are counted without sales', function (array $payload) {
     Sales::factory()->create();
 
-    $this->postJson('/api/v1/brochure/events', ['event' => 'brochure_open', ...$payload])
+    $this->postJson('/api/v2/brochure/events', ['event' => 'brochure_open', ...$payload])
         ->assertStatus(202)
         ->assertExactJson(['message' => 'Event diterima.']);
 
@@ -50,14 +50,14 @@ test('slug is optional and unknown slugs are counted without sales', function (a
 test('inactive sales still receive their events', function () {
     $sales = Sales::factory()->inactive()->create(['slug' => 'bima-abc123']);
 
-    $this->postJson('/api/v1/brochure/events', ['event' => 'contact_click', 'slug' => 'bima-abc123'])
+    $this->postJson('/api/v2/brochure/events', ['event' => 'contact_click', 'slug' => 'bima-abc123'])
         ->assertStatus(202);
 
     expect(BrochureEvent::query()->sole()->sales_id)->toBe($sales->id);
 });
 
 test('additional data is stored', function () {
-    $this->postJson('/api/v1/brochure/events', [
+    $this->postJson('/api/v2/brochure/events', [
         'event' => 'quiz_answer',
         'data' => ['question' => 'q-1', 'answer' => 'b', 'slide' => 4, 'correct' => true],
     ])->assertStatus(202);
@@ -67,7 +67,7 @@ test('additional data is stored', function () {
 });
 
 test('invalid events are rejected and not stored', function (array $payload, string $field) {
-    $this->postJson('/api/v1/brochure/events', ['event' => 'slide_view', ...$payload])
+    $this->postJson('/api/v2/brochure/events', ['event' => 'slide_view', ...$payload])
         ->assertStatus(422)
         ->assertJsonPath('error.code', 'VALIDATION_ERROR')
         ->assertJsonStructure(['error' => ['details' => [$field]]]);
@@ -89,14 +89,14 @@ test('invalid events are rejected and not stored', function (array $payload, str
 ]);
 
 test('oversized body is rejected', function () {
-    $this->postJson('/api/v1/brochure/events', ['event' => 'slide_view', 'padding' => str_repeat('a', 5000)])
+    $this->postJson('/api/v2/brochure/events', ['event' => 'slide_view', 'padding' => str_repeat('a', 5000)])
         ->assertStatus(413);
 
     expect(BrochureEvent::query()->count())->toBe(0);
 });
 
 test('non json requests are rejected', function () {
-    $this->post('/api/v1/brochure/events', ['event' => 'brochure_open'])->assertStatus(415);
+    $this->post('/api/v2/brochure/events', ['event' => 'brochure_open'])->assertStatus(415);
 
     expect(BrochureEvent::query()->count())->toBe(0);
 });
@@ -104,7 +104,7 @@ test('non json requests are rejected', function () {
 test('no visitor data is stored', function () {
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.77'])
         ->withHeader('User-Agent', 'AgenUnik/1.0')
-        ->postJson('/api/v1/brochure/events', ['event' => 'brochure_open'])
+        ->postJson('/api/v2/brochure/events', ['event' => 'brochure_open'])
         ->assertStatus(202);
 
     expect(Schema::getColumnListing('brochure_events'))
@@ -117,23 +117,23 @@ test('no visitor data is stored', function () {
 
 test('events api is rate limited per ip', function () {
     foreach (range(1, 120) as $ignored) {
-        $this->postJson('/api/v1/brochure/events', ['event' => 'slide_next'])->assertStatus(202);
+        $this->postJson('/api/v2/brochure/events', ['event' => 'slide_next'])->assertStatus(202);
     }
 
-    $this->postJson('/api/v1/brochure/events', ['event' => 'slide_next'])->assertTooManyRequests();
+    $this->postJson('/api/v2/brochure/events', ['event' => 'slide_next'])->assertTooManyRequests();
 
     expect(BrochureEvent::query()->count())->toBe(120);
 });
 
 test('events api works cross origin without csrf or session', function () {
     $routes = app('router')->getRoutes();
-    $route = $routes->match(request()->create('/api/v1/brochure/events', 'POST'));
+    $route = $routes->match(request()->create('/api/v2/brochure/events', 'POST'));
 
     // Tanpa grup 'web' berarti tidak ada session maupun CSRF; route admin tetap memakainya.
     expect($route->gatherMiddleware())->not->toContain('web')
         ->and($routes->getByName('sales.store')->gatherMiddleware())->toContain('web');
 
-    $this->call('OPTIONS', '/api/v1/brochure/events', server: $this->transformHeadersToServerVars([
+    $this->call('OPTIONS', '/api/v2/brochure/events', server: $this->transformHeadersToServerVars([
         'Origin' => 'https://bizdevsg.github.io',
         'Access-Control-Request-Method' => 'POST',
         'Access-Control-Request-Headers' => 'content-type',
@@ -143,12 +143,12 @@ test('events api works cross origin without csrf or session', function () {
         ->assertHeader('Access-Control-Allow-Headers', 'accept, content-type');
 
     $this->withHeader('Origin', 'http://localhost:4321')
-        ->postJson('/api/v1/brochure/events', ['event' => 'brochure_open'])
+        ->postJson('/api/v2/brochure/events', ['event' => 'brochure_open'])
         ->assertStatus(202)
         ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:4321');
 
     $this->withHeader('Origin', 'https://evil.example')
-        ->postJson('/api/v1/brochure/events', ['event' => 'brochure_open'])
+        ->postJson('/api/v2/brochure/events', ['event' => 'brochure_open'])
         ->assertHeaderMissing('Access-Control-Allow-Origin');
 });
 

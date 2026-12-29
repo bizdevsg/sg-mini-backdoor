@@ -46,6 +46,16 @@ class BrochureStatsController extends Controller
             ->toBase()
             ->get();
 
+        $locations = $events()
+            ->where('event', 'brochure_open')
+            ->select('city', 'region', 'country', 'country_code')
+            ->selectRaw('COUNT(*) as total, MAX(latitude) as latitude, MAX(longitude) as longitude')
+            ->groupBy('city', 'region', 'country', 'country_code')
+            ->orderByDesc('total')
+            ->limit(50)
+            ->toBase()
+            ->get();
+
         return view('brochure-stats.index', [
             'from' => $from,
             'to' => $to,
@@ -54,6 +64,7 @@ class BrochureStatsController extends Controller
             'rows' => $rows,
             'totals' => $totals,
             'videos' => $videos,
+            'locations' => $locations,
             'trend' => $this->trend($events(), Carbon::parse($from), Carbon::parse($to)),
         ]);
     }

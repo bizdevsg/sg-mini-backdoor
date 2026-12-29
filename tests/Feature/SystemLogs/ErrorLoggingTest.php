@@ -106,9 +106,9 @@ test('the error log page lists the recorded errors', function () {
         ->assertSeeText('/halaman-yang-tidak-ada');
 });
 
-test('errors on the public visitor endpoints are not logged to protect visitor privacy', function () {
-    $this->getJson('/api/v1/sales/tidak-ada-slug')->assertNotFound();
-    $this->getJson('/api/v1/brochure/tidak-ada')->assertNotFound();
+test('errors on the brochure endpoints are logged like other api errors', function () {
+    $this->getJson('/api/v2/sales/tidak-ada-slug')->assertForbidden();
+    $this->getJson('/api/v2/brochure/tidak-ada')->assertNotFound();
 
-    expect(errorLogs())->toHaveCount(0);
+    expect(errorLogs())->toHaveCount(2);
 });

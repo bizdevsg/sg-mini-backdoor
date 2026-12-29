@@ -32,18 +32,6 @@ use App\Http\Controllers\Api\V2\PengumumanV2Controller;
 use App\Http\Controllers\Api\WakilPialangCategoryApiController;
 use Illuminate\Support\Facades\Route;
 
-// API brosur interaktif: dipanggil langsung dari browser pengunjung, jadi tanpa API key.
-// Sengaja tanpa 'api.activity.log' karena log itu menyimpan IP dan user agent.
-// Tidak ada route daftar sales.
-Route::prefix('v1')->group(function () {
-    Route::get('/sales/{slug}', [SalesApiController::class, 'show'])
-        ->middleware('throttle:brochure-sales');
-    Route::post('/brochure/events', [BrochureEventApiController::class, 'store'])
-        ->middleware('throttle:brochure-events');
-    Route::get('/brochure/videos', [BrochureVideoApiController::class, 'index'])
-        ->middleware('throttle:brochure-videos');
-});
-
 Route::prefix('v1')->middleware(['api.activity.log', 'api.blacklist', 'api.settings', 'api.key'])->group(function () {
     Route::prefix('client-area')->group(function () {
         Route::get('/', [ClientAreaApiController::class, 'show']);
@@ -182,5 +170,20 @@ Route::prefix('v2')
         Route::prefix('jadwal-live')->group(function () {
             Route::get('/', [JadwalLiveV2Controller::class, 'index']);
             Route::get('/{id}', [JadwalLiveV2Controller::class, 'show'])->whereNumber('id');
+        });
+
+        // Brosur interaktif. Tidak ada route daftar sales.
+        Route::get('/sales/{slug}', [SalesApiController::class, 'show'])
+            ->middleware('throttle:brochure-sales');
+
+        Route::prefix('brochure')->group(function () {
+            Route::post('/events', [BrochureEventApiController::class, 'store'])
+                ->middleware('throttle:brochure-events');
+            Route::get('/videos', [BrochureVideoApiController::class, 'index'])
+                ->middleware('throttle:brochure-videos');
+            Route::get('/testimonials', [\App\Http\Controllers\Api\BrochureContentApiController::class, 'testimonials'])
+                ->middleware('throttle:brochure-content');
+            Route::get('/products', [\App\Http\Controllers\Api\BrochureContentApiController::class, 'products'])
+                ->middleware('throttle:brochure-content');
         });
     });

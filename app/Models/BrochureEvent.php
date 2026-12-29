@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'event',
     'sales_id',
     'data',
+    'country',
+    'region',
+    'city',
+    'country_code',
+    'latitude',
+    'longitude',
 ])]
 class BrochureEvent extends Model
 {

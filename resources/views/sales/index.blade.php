@@ -10,7 +10,8 @@
                 <div>
                     <h1 class="text-2xl font-semibold tracking-[-0.04em] text-ivory lg:text-3xl">
                         Sales
-                        <span class="bg-gradient-to-r from-gold-soft to-champagne bg-clip-text text-transparent">Brosur</span>
+                        <span
+                            class="bg-gradient-to-r from-gold-soft to-champagne bg-clip-text text-transparent">Brosur</span>
                     </h1>
                     <p class="mt-2 max-w-xl text-sm leading-6 text-smoke">
                         Setiap sales punya link brosur sendiri dengan nomor WhatsApp masing-masing.
@@ -32,7 +33,8 @@
         </div>
 
         <div class="rounded-2xl border border-black/8 bg-black/3 px-5 py-4">
-            <form action="{{ route('sales.index') }}" method="GET" class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <form action="{{ route('sales.index') }}" method="GET"
+                class="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <input type="text" name="search" id="search" value="{{ request('search') }}"
                     placeholder="Cari nama, slug, atau nomor WhatsApp..."
                     class="w-full flex-1 rounded-xl border border-black/8 bg-onyx px-4 py-2.5 text-sm text-champagne placeholder:text-smoke/50 focus:border-gold/35 focus:outline-none focus:ring-2 focus:ring-gold/12 transition-colors">
@@ -77,9 +79,22 @@
                         <tbody class="divide-y divide-black/5">
                             @foreach ($salesList as $item)
                                 <tr class="align-top transition-colors duration-150 hover:bg-black/3">
-                                    <td class="px-6 py-4 font-semibold text-ivory">{{ $item->name }}</td>
-                                    <td class="px-4 py-4 font-mono text-xs text-gold-soft">/{{ $item->slug }}/</td>
-                                    <td class="px-4 py-4 font-mono text-xs text-champagne/80">{{ $item->whatsapp_number }}</td>
+                                    <td class="px-6 py-4 font-semibold text-ivory">
+                                        {{ $item->name }}
+                                    </td>
+                                    <td class="px-4 py-4 font-mono text-xs text-gold-soft">
+                                        @if (config('brochure.site_url'))
+                                            <button type="button"
+                                                data-copy-link="{{ rtrim(config('brochure.site_url'), '/') }}/{{ $item->slug }}/"
+                                                class="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-black/5 px-3 py-1.5 text-xs font-medium text-smoke transition-all duration-150 hover:border-black/18 hover:text-ivory">
+                                                <i class="fa-solid fa-link text-[10px]"></i>
+                                                <span aria-live="polite">Copy Link</span>
+                                            </button>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-4 font-mono text-xs text-champagne/80">
+                                        {{ $item->whatsapp_number }}
+                                    </td>
                                     <td class="px-4 py-4">
                                         <span
                                             class="inline-flex rounded-lg border px-3 py-1 text-xs font-medium {{ $item->is_active ? 'border-gold/25 bg-gold/10 text-gold-soft' : 'border-black/10 bg-black/5 text-smoke' }}">
@@ -88,15 +103,18 @@
                                     </td>
                                     <td class="px-4 py-4">
                                         <div class="flex items-center justify-end gap-1.5">
+
                                             <a href="{{ route('sales.edit', $item) }}"
                                                 class="inline-flex items-center gap-1.5 rounded-lg border border-gold/20 bg-gold/8 px-3 py-1.5 text-xs font-medium text-gold-soft transition-all duration-150 hover:border-gold/35 hover:bg-gold/15">
                                                 <i class="fa-solid fa-pen text-[10px]"></i>
                                                 Edit
                                             </a>
-                                            <form action="{{ route('sales.status', $item) }}" method="POST" class="inline">
+                                            <form action="{{ route('sales.status', $item) }}" method="POST"
+                                                class="inline">
                                                 @csrf
                                                 @method('PATCH')
-                                                <input type="hidden" name="is_active" value="{{ $item->is_active ? 0 : 1 }}">
+                                                <input type="hidden" name="is_active"
+                                                    value="{{ $item->is_active ? 0 : 1 }}">
                                                 <button type="submit" data-confirm-submit data-confirm-intent="save"
                                                     data-confirm-title="{{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }} sales ini?"
                                                     data-confirm-message="{{ $item->is_active ? "Brosur /{$item->slug}/ tidak bisa lagi mengambil data {$item->name}." : "Brosur /{$item->slug}/ bisa kembali mengambil data {$item->name}." }}"
@@ -106,6 +124,11 @@
                                                     {{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                 </button>
                                             </form>
+                                            @include('brochure.delete-button', [
+                                                'action' => route('sales.destroy', $item),
+                                                'title' => 'Hapus sales ini?',
+                                                'message' => "Sales {$item->name} dihapus dan link /{$item->slug}/ tidak berlaku lagi. Statistiknya pindah ke Tanpa sales.",
+                                            ])
                                         </div>
                                     </td>
                                 </tr>
@@ -121,3 +144,37 @@
         </div>
     </section>
 @endsection
+
+@push('scripts')
+    <script>
+        (() => {
+            // Clipboard API hanya ada di HTTPS atau localhost; di HTTP biasa pakai cara lama lewat textarea.
+            const copy = async (text) => {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+
+                const area = document.createElement('textarea');
+                area.value = text;
+                area.style.cssText = 'position:fixed;opacity:0';
+                document.body.appendChild(area);
+                area.select();
+                const copied = document.execCommand('copy');
+                area.remove();
+
+                return copied;
+            };
+
+            document.querySelectorAll('[data-copy-link]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const label = button.querySelector('span');
+                    const copied = await copy(button.dataset.copyLink).catch(() => false);
+
+                    label.textContent = copied ? 'Tersalin' : 'Gagal menyalin';
+                    setTimeout(() => (label.textContent = 'Copy Link'), 2000);
+                });
+            });
+        })();
+    </script>
+@endpush

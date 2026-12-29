@@ -53,10 +53,10 @@ test('validation errors keep field messages in details', function () {
 
 test('rate limit returns TOO_MANY_REQUESTS and keeps Retry-After', function () {
     for ($i = 0; $i < 60; $i++) {
-        $this->getJson('/api/v1/brochure/videos');
+        $this->getJson('/api/v2/brochure/videos');
     }
 
-    $response = $this->getJson('/api/v1/brochure/videos');
+    $response = $this->getJson('/api/v2/brochure/videos');
 
     expectStandardError($response, 429, 'TOO_MANY_REQUESTS');
     expect($response->headers->has('Retry-After'))->toBeTrue();

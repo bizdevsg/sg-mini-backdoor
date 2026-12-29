@@ -12,8 +12,10 @@ use App\Support\DuplicateEntryGuard;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class BrochureVideoController extends Controller
 {
@@ -36,15 +38,20 @@ class BrochureVideoController extends Controller
 
     public function store(StoreBrochureVideoRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('video_file');
+        $file = $request->file('video_file');
+        $path = $file === null ? null : $this->storeFile($file);
 
         try {
             $video = BrochureVideo::query()->create([
                 ...$data,
                 'key' => BrochureVideo::generateKey($data['title']),
+                'file_path' => $path,
                 'sort_order' => (int) BrochureVideo::query()->max('sort_order') + 1,
             ]);
         } catch (QueryException $exception) {
+            $this->deleteFile($path);
+
             throw DuplicateEntryGuard::translate($exception, 'title', 'ID video gagal dibuat. Silakan simpan sekali lagi.');
         }
 
@@ -64,18 +71,30 @@ class BrochureVideoController extends Controller
 
     public function update(UpdateBrochureVideoRequest $request, BrochureVideo $brochureVideo): RedirectResponse
     {
-        $data = $request->safe()->except('external_url');
+        $data = $request->safe()->except(['video_file', 'external_url']);
         $oldPath = $brochureVideo->file_path;
+        $file = $request->file('video_file');
         $url = $request->validated('external_url');
+        $newPath = null;
 
-        if ($url !== null) {
+        if ($file !== null) {
+            $newPath = $this->storeFile($file);
+            $data += ['file_path' => $newPath, 'external_url' => null];
+        } elseif ($url !== null) {
             $data += ['file_path' => null, 'external_url' => $url];
         }
 
-        $brochureVideo->update($data);
+        try {
+            $brochureVideo->update($data);
+        } catch (QueryException $exception) {
+            $this->deleteFile($newPath);
+
+            throw $exception;
+        }
+
         $this->apiJsonCacheService->refreshBrochureVideo();
 
-        // File upload lama dihapus setelah diganti link YouTube.
+        // File lama dihapus setelah data tersimpan.
         if ($oldPath !== $brochureVideo->file_path) {
             $this->deleteFile($oldPath);
         }
@@ -83,6 +102,16 @@ class BrochureVideoController extends Controller
         return redirect()
             ->route('brochure-videos.index')
             ->with('status', 'Video brosur berhasil diperbarui.');
+    }
+
+    public function destroy(BrochureVideo $brochureVideo): RedirectResponse
+    {
+        $path = $brochureVideo->file_path;
+        $brochureVideo->delete();
+        $this->deleteFile($path);
+        $this->apiJsonCacheService->refreshBrochureVideo();
+
+        return redirect()->route('brochure-videos.index')->with('status', 'Video brosur berhasil dihapus.');
     }
 
     public function updateStatus(UpdateBrochureVideoStatusRequest $request, BrochureVideo $brochureVideo): RedirectResponse
@@ -122,6 +151,17 @@ class BrochureVideoController extends Controller
         $this->apiJsonCacheService->refreshBrochureVideo();
 
         return back()->with('status', 'Urutan video berhasil diperbarui.');
+    }
+
+    private function storeFile(UploadedFile $file): string
+    {
+        $path = $file->store(BrochureVideo::DIRECTORY, 'public');
+
+        if ($path === false) {
+            throw ValidationException::withMessages(['video_file' => 'File video gagal disimpan.']);
+        }
+
+        return $path;
     }
 
     private function deleteFile(?string $path): void

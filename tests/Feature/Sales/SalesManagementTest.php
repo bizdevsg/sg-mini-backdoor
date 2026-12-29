@@ -57,7 +57,13 @@ test('sidebar menu only shows for superadmin', function () {
     $this->actingAs(User::factory()->superadmin()->create())
         ->get(route('dashboard'))
         ->assertSee('Brosur Interaktif')
-        ->assertSee(route('sales.index'));
+        ->assertSee(route('brochure.index'));
+
+    $this->get(route('brochure.index'))
+        ->assertSuccessful()
+        ->assertSee(route('sales.index'))
+        ->assertSee(route('brochure-stats.index'))
+        ->assertSee(route('brochure-videos.index'));
 });
 
 test('superadmin can list search and open the forms', function () {
@@ -151,7 +157,7 @@ test('generated slug stays valid for awkward names', function (string $name, str
 ]);
 
 test('there is no delete route', function () {
-    expect(app('router')->has('sales.destroy'))->toBeFalse();
+    expect(app('router')->has('sales.destroy'))->toBeTrue();
 });
 
 test('editing a sales can be undone', function () {

@@ -230,26 +230,8 @@
                 [
                     'label' => 'Brosur Interaktif',
                     'icon' => 'fa-solid fa-rectangle-list',
-                    'children' => [
-                            [
-                                'label' => 'Sales',
-                                'icon' => 'fa-solid fa-address-card',
-                                'href' => route('sales.index'),
-                                'active' => request()->routeIs('sales.*'),
-                            ],
-                            [
-                                'label' => 'Statistik',
-                                'icon' => 'fa-solid fa-chart-column',
-                                'href' => route('brochure-stats.index'),
-                                'active' => request()->routeIs('brochure-stats.*'),
-                            ],
-                            [
-                                'label' => 'Video Brosur',
-                                'icon' => 'fa-solid fa-film',
-                                'href' => route('brochure-videos.index'),
-                                'active' => request()->routeIs('brochure-videos.*'),
-                            ],
-                    ],
+                    'href' => route('brochure.index'),
+                    'active' => request()->routeIs('brochure.*', 'sales.*', 'brochure-stats.*', 'brochure-videos.*', 'brochure-testimonials.*', 'brochure-products.*'),
                 ],
             ],
         ];

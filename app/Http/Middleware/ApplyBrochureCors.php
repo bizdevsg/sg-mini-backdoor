@@ -24,7 +24,7 @@ class ApplyBrochureCors
         config()->set('cors.allowed_origins', config('brochure.cors.allowed_origins', []));
         config()->set('cors.allowed_origins_patterns', []);
         config()->set('cors.allowed_methods', ['GET', 'POST', 'OPTIONS']);
-        config()->set('cors.allowed_headers', ['Accept', 'Content-Type']);
+        config()->set('cors.allowed_headers', ['Accept', 'Content-Type', (string) config('api-auth.header', 'X-API-Key')]);
         config()->set('cors.supports_credentials', false);
 
         try {
