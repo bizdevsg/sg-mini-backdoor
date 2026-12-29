@@ -51,5 +51,22 @@
                 'cancelUrl' => route('user-management.index'),
             ])
         </form>
+
+        @if ($managedUser->two_factor_confirmed_at)
+            <form action="{{ route('user-management.two-factor.reset', $managedUser) }}" method="POST"
+                class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/8 bg-black/3 p-6">
+                @csrf
+                <div>
+                    <h3 class="text-base font-semibold text-ivory">Autentikasi Dua Faktor aktif</h3>
+                    <p class="mt-0.5 text-xs text-smoke">Reset kalau user kehilangan HP dan kode cadangannya.</p>
+                </div>
+                <button type="submit" data-confirm-submit data-confirm-title="Reset 2FA user ini?"
+                    data-confirm-message="User bisa login hanya dengan password sampai 2FA diaktifkan lagi."
+                    data-confirm-action-label="Ya, reset"
+                    class="cursor-pointer rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-500/20">
+                    Reset 2FA
+                </button>
+            </form>
+        @endif
     </section>
 @endsection

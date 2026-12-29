@@ -1,6 +1,8 @@
 ## [Unreleased]
 
 ### Added
+- 2FA opsional memakai aplikasi authenticator (TOTP): aktifkan dari Profil Saya, kode cadangan sekali pakai (bisa diunduh sebagai .txt), langkah verifikasi saat login, dan tombol reset oleh superadmin di User Management. Perlu package `pragmarx/google2fa` dan `bacon/bacon-qr-code` serta migration.
+- Halaman Profil Saya (`/profil`, dibuka lewat kartu user di bawah sidebar) untuk semua role: info akun, ubah nama dan email (ganti email wajib password), riwayat login, dan ganti password. Ganti password wajib memasukkan password lama; setelah diganti, sesi lain dan "ingat saya" di perangkat lain dikeluarkan.
 - Max. Lot pada Specs Produk boleh dikosongkan (API mengirim `null`).
 - Specs Produk memakai penanda Coming Soon (menggantikan aktif/nonaktif); semua produk dikirim API dengan field `coming_soon`.
 - Menu Testimoni (foto, nama, pekerjaan, testimoni) dan Specs Produk (long name, short name, minimal deposit, contract size, min/max lot, margin, komisi, spread) di Brosur Interaktif, beserta API publik `GET /api/v2/brochure/testimonials` dan `GET /api/v2/brochure/products`. Perlu menjalankan migration.

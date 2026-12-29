@@ -340,4 +340,27 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
 
+// Outside crud.undo.capture on purpose: account changes (incl. password) must never be undoable.
+Route::middleware(['auth', 'admin.panel.access', 'admin.data.log'])->group(function () {
+    Route::get('/profil', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [\App\Http\Controllers\ProfileController::class, 'update'])
+        ->middleware('throttle:6,1,profile-info')
+        ->name('profile.update');
+    Route::put('/profil/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:6,1,profile-password')
+        ->name('profile.password');
+
+    Route::controller(\App\Http\Controllers\TwoFactorController::class)->group(function () {
+        Route::middleware('throttle:6,1,two-factor-settings')->group(function () {
+            Route::post('/profil/2fa', 'store')->name('profile.2fa.enable');
+            Route::post('/profil/2fa/konfirmasi', 'confirm')->name('profile.2fa.confirm');
+            Route::post('/profil/2fa/kode-cadangan', 'recoveryCodes')->name('profile.2fa.recovery-codes');
+            Route::post('/profil/2fa/matikan', 'disable')->name('profile.2fa.disable');
+        });
+        Route::post('/user-management/{user}/reset-2fa', 'reset')
+            ->middleware('can:manage-user-management')
+            ->name('user-management.two-factor.reset');
+    });
+});
+
 require __DIR__.'/auth.php';

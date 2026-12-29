@@ -407,8 +407,8 @@
 
     {{-- Sidebar Footer: User Card --}}
     <div class="p-3 border-t border-black/6">
-        <div
-            class="flex items-center gap-3 rounded-xl border border-black/8 bg-black/3 p-3 transition-colors hover:bg-black/5">
+        <a href="{{ route('profile.edit') }}" title="Profil saya"
+            class="flex items-center gap-3 rounded-xl border p-3 transition-colors hover:bg-black/5 {{ request()->routeIs('profile.*') ? 'border-black/18 bg-black/8' : 'border-black/8 bg-black/3' }}">
             <div
                 class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border {{ $theme['avatar_border'] }} {{ $theme['avatar_bg'] }} font-bold text-xs {{ $theme['avatar_text'] }}">
                 @if ($theme['role_label'] === 'Superadmin')
@@ -425,7 +425,8 @@
                 </div>
                 <p class="truncate text-[10px] text-smoke/70">{{ $user->email ?? 'admin@sg.com' }}</p>
             </div>
-        </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-smoke/50"></i>
+        </a>
     </div>
 
 </aside>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -25,12 +26,15 @@ class LoginRequest extends FormRequest
         ];
     }
 
-    public function authenticate(): void
+    /** Check the password without signing in, so a second factor can still be required. */
+    public function authenticate(): User
     {
-        if (! Auth::attempt($this->only(['email', 'password']), $this->boolean('remember'))) {
+        if (! Auth::validate($this->only(['email', 'password']))) {
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
+
+        return Auth::getLastAttempted();
     }
 }

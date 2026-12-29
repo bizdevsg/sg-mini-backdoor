@@ -67,6 +67,7 @@ class SystemActivitySubjectCatalog
             'tiktok-videos' => 'Video TikTok',
             'video-tutorial' => 'Video Tutorial',
             'user-management' => 'User Management',
+            'profile' => 'Profil Saya',
             'client-area' => 'System Settings',
             'tinymce-images' => 'Media Editor',
             'api-documentation' => 'Dokumentasi API',
