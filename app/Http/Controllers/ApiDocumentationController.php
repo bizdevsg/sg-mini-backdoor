@@ -248,10 +248,11 @@ class ApiDocumentationController extends Controller
             ],
             [
                 'title' => 'Video',
-                'description' => 'List API Video (YouTube & TikTok)',
+                'description' => 'List API Video (Video Edukasi & TikTok)',
                 'endpoints' => [
-                    ['method' => 'GET', 'path' => '/video-tiktok', 'notes' => 'Daftar video TikTok aktif, dukung `search` dan pagination.'],
-                    ['method' => 'GET', 'path' => '/video-youtube', 'notes' => 'Daftar video YouTube aktif, dukung `search` dan pagination.'],
+                    ['method' => 'GET', 'path' => '/video-client-area', 'notes' => 'Daftar video client area (TikTok) aktif, dukung `search` dan pagination.'],
+                    ['method' => 'GET', 'path' => '/video-tiktok', 'notes' => 'Masih aktif tetapi selalu mengembalikan data kosong. Gunakan `/video-client-area`.'],
+                    ['method' => 'GET', 'path' => '/video-youtube', 'notes' => 'API Video Edukasi: daftar video YouTube aktif, dukung `search` dan pagination.'],
                 ],
             ],
             [

@@ -20,7 +20,7 @@ class StoreClientAreaTiktokVideoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'platform' => ['required', Rule::in(ClientAreaTiktokVideo::PLATFORMS)],
+            'platform' => ['required', Rule::in([ClientAreaTiktokVideo::PLATFORM_YOUTUBE])],
             'video_id' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9_-]+$/'],
             'video_url' => [
                 'required',
@@ -66,6 +66,7 @@ class StoreClientAreaTiktokVideoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'platform.in' => 'Video TikTok dikelola di menu Video Client Area.',
             'video_id.required' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',
             'platform.required' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',
             'video_id.regex' => 'Link video tidak valid. Tempel URL/embed YouTube (https://www.youtube.com/embed/ID) atau URL video TikTok (https://www.tiktok.com/@username/video/ID).',

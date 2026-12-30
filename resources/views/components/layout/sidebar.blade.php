@@ -200,13 +200,19 @@
         $contentItems[] = [
             'label' => 'Video',
             'icon' => 'fa-solid fa-video',
-            'open' => request()->routeIs('tiktok-videos.*', 'video-tutorial.*'),
+            'open' => request()->routeIs('tiktok-videos.*', 'client-area-videos.*', 'video-tutorial.*'),
             'children' => [
                 [
                     'label' => 'Video',
                     'icon' => 'fa-solid fa-video',
                     'href' => route('tiktok-videos.index'),
                     'active' => request()->routeIs('tiktok-videos.*'),
+                ],
+                [
+                    'label' => 'Video Client Area',
+                    'icon' => 'fa-solid fa-mobile-screen',
+                    'href' => route('client-area-videos.index'),
+                    'active' => request()->routeIs('client-area-videos.*'),
                 ],
                 [
                     'label' => 'Video Tutorial',

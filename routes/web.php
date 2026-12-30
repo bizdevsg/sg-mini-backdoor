@@ -262,6 +262,11 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
             Route::put('/{clientAreaTiktokVideo}', [ClientAreaTiktokVideoController::class, 'update'])->name('update');
             Route::delete('/{clientAreaTiktokVideo}', [ClientAreaTiktokVideoController::class, 'destroy'])->name('destroy');
         });
+    Route::resource('video-client-area', \App\Http\Controllers\ClientAreaVideoController::class)
+        ->except('show')
+        ->names('client-area-videos')
+        ->parameters(['video-client-area' => 'clientAreaVideo'])
+        ->middleware('can:manage-user-management');
     Route::prefix('notifikasi')
         ->name('push-notifications.')
         ->middleware('can:send-push-notification')

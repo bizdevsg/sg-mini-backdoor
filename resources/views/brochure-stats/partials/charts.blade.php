@@ -7,16 +7,18 @@
         'contact_click' => '#4a3aa7',
     ];
     $labels = \App\Models\BrochureEvent::SUMMARY_EVENTS;
-    $format = fn (int $value): string => number_format($value, 0, ',', '.');
+    $format = fn(int $value): string => number_format($value, 0, ',', '.');
 
     // ── Grafik tren ──
     $points = collect($trend['points']);
     $pointCount = $points->count();
-    $peak = (int) $points->max(fn (array $point): int => max($point['counts']));
+    $peak = (int) $points->max(fn(array $point): int => max($point['counts']));
 
     $rawStep = max(1, $peak) / 5;
     $magnitude = 10 ** floor(log10($rawStep));
-    $step = collect([1, 2, 5, 10])->map(fn (int $factor) => $factor * $magnitude)->first(fn ($candidate) => $candidate >= $rawStep);
+    $step = collect([1, 2, 5, 10])
+        ->map(fn(int $factor) => $factor * $magnitude)
+        ->first(fn($candidate) => $candidate >= $rawStep);
     $step = max(1, (int) ceil($step));
     // Jumlah garis mengikuti puncak data supaya grafik tidak gepeng.
     $tickCount = (int) max(1, ceil($peak / $step));
@@ -26,17 +28,17 @@
     $plotWidth = $width - $left - $right;
     $plotHeight = $height - $top - $bottom;
     $slot = $plotWidth / max(1, $pointCount);
-    $x = fn (int $index): float => round($left + $slot * ($index + 0.5), 2);
-    $y = fn (int $value): float => round($top + $plotHeight - ($value / $axisMax) * $plotHeight, 2);
+    $x = fn(int $index): float => round($left + $slot * ($index + 0.5), 2);
+    $y = fn(int $value): float => round($top + $plotHeight - ($value / $axisMax) * $plotHeight, 2);
     $labelEvery = (int) max(1, ceil($pointCount / 8));
 
     // ── Perbandingan per sales: 10 teratas ──
     $ranked = collect($rows)
-        ->filter(fn (array $row): bool => array_sum($row['counts']) > 0)
-        ->sortByDesc(fn (array $row): int => array_sum($row['counts']))
+        ->filter(fn(array $row): bool => array_sum($row['counts']) > 0)
+        ->sortByDesc(fn(array $row): int => array_sum($row['counts']))
         ->values();
     $topRows = $ranked->take(10);
-    $barMax = max(1, (int) $topRows->max(fn (array $row): int => max($row['counts'])));
+    $barMax = max(1, (int) $topRows->max(fn(array $row): int => max($row['counts'])));
 
     $videoMax = max(1, (int) $videos->max('total'));
 @endphp
@@ -64,40 +66,46 @@
             <svg viewBox="0 0 {{ $width }} {{ $height }}" class="w-full min-w-[640px]" role="img"
                 aria-label="Grafik tren statistik brosur per {{ $trend['unit'] }}">
                 @for ($tick = 0; $tick <= $tickCount; $tick++)
-                    <line x1="{{ $left }}" x2="{{ $width - $right }}" y1="{{ $y($step * $tick) }}" y2="{{ $y($step * $tick) }}"
-                        stroke="rgba(0,0,0,0.08)" stroke-width="1" />
-                    <text x="{{ $left - 8 }}" y="{{ $y($step * $tick) + 4 }}" text-anchor="end" font-size="11" fill="#4a4030">{{ $format($step * $tick) }}</text>
+                    <line x1="{{ $left }}" x2="{{ $width - $right }}" y1="{{ $y($step * $tick) }}"
+                        y2="{{ $y($step * $tick) }}" stroke="rgba(0,0,0,0.08)" stroke-width="1" />
+                    <text x="{{ $left - 8 }}" y="{{ $y($step * $tick) + 4 }}" text-anchor="end" font-size="11"
+                        fill="#4a4030">{{ $format($step * $tick) }}</text>
                 @endfor
 
                 @foreach ($points as $index => $point)
                     @if ($index % $labelEvery === 0)
-                        <text x="{{ $x($index) }}" y="{{ $height - 8 }}" text-anchor="middle" font-size="11" fill="#4a4030">{{ $point['label'] }}</text>
+                        <text x="{{ $x($index) }}" y="{{ $height - 8 }}" text-anchor="middle" font-size="11"
+                            fill="#4a4030">{{ $point['label'] }}</text>
                     @endif
                 @endforeach
 
-                <line data-crosshair x1="0" x2="0" y1="{{ $top }}" y2="{{ $top + $plotHeight }}" stroke="rgba(0,0,0,0.35)"
-                    stroke-width="1" visibility="hidden" />
+                <line data-crosshair x1="0" x2="0" y1="{{ $top }}"
+                    y2="{{ $top + $plotHeight }}" stroke="rgba(0,0,0,0.35)" stroke-width="1" visibility="hidden" />
 
                 @foreach ($labels as $event => $label)
-                    <polyline fill="none" stroke="{{ $colors[$event] }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"
-                        points="{{ $points->map(fn (array $point, int $index): string => $x($index).','.$y($point['counts'][$event]))->implode(' ') }}" />
+                    <polyline fill="none" stroke="{{ $colors[$event] }}" stroke-width="2" stroke-linejoin="round"
+                        stroke-linecap="round"
+                        points="{{ $points->map(fn(array $point, int $index): string => $x($index) . ',' . $y($point['counts'][$event]))->implode(' ') }}" />
                     @if ($pointCount <= 31)
                         @foreach ($points as $index => $point)
-                            <circle cx="{{ $x($index) }}" cy="{{ $y($point['counts'][$event]) }}" r="3" fill="{{ $colors[$event] }}" />
+                            <circle cx="{{ $x($index) }}" cy="{{ $y($point['counts'][$event]) }}" r="3"
+                                fill="{{ $colors[$event] }}" />
                         @endforeach
                     @endif
                 @endforeach
 
                 @foreach ($points as $index => $point)
-                    <rect x="{{ round($left + $slot * $index, 2) }}" y="{{ $top }}" width="{{ round($slot, 2) }}" height="{{ $plotHeight }}"
-                        fill="transparent" tabindex="0" data-x="{{ $x($index) }}"
-                        data-tip="{{ $point['label']."\n".collect($labels)->map(fn (string $label, string $event): string => $label.': '.$format($point['counts'][$event]))->implode("\n") }}" />
+                    <rect x="{{ round($left + $slot * $index, 2) }}" y="{{ $top }}"
+                        width="{{ round($slot, 2) }}" height="{{ $plotHeight }}" fill="transparent" tabindex="0"
+                        data-x="{{ $x($index) }}"
+                        data-tip="{{ $point['label'] . "\n" . collect($labels)->map(fn(string $label, string $event): string => $label . ': ' . $format($point['counts'][$event]))->implode("\n") }}" />
                 @endforeach
             </svg>
         </div>
 
         <details class="mt-3">
-            <summary class="cursor-pointer text-xs font-medium text-gold-soft">Lihat angka per {{ $trend['unit'] }}</summary>
+            <summary class="cursor-pointer text-xs font-medium text-gold-soft">Lihat angka per {{ $trend['unit'] }}
+            </summary>
             <div class="mt-3 max-h-72 overflow-auto rounded-xl border border-black/8">
                 <table class="min-w-full text-xs">
                     <thead>
@@ -113,7 +121,8 @@
                             <tr>
                                 <td class="px-4 py-2 text-champagne">{{ $point['label'] }}</td>
                                 @foreach ($point['counts'] as $count)
-                                    <td class="px-4 py-2 text-right tabular-nums text-champagne">{{ $format($count) }}</td>
+                                    <td class="px-4 py-2 text-right tabular-nums text-champagne">{{ $format($count) }}
+                                    </td>
                                 @endforeach
                             </tr>
                         @endforeach
@@ -134,19 +143,23 @@
         @if ($topRows->isEmpty())
             <p class="py-16 text-center text-sm text-smoke">Belum ada data pada filter ini.</p>
         @else
-            <div class="mt-5 space-y-5">
+            <div class="mt-5 max-h-96 space-y-5 overflow-y-auto">
                 @foreach ($topRows as $row)
-                    <div>
+                    <div class="bg-neutral-100 p-3 rounded-lg">
                         <p class="text-sm font-semibold text-ivory">{{ $row['name'] }}</p>
                         <div class="mt-2 space-y-0.5">
                             @foreach ($labels as $event => $label)
                                 <div class="flex items-center gap-2" tabindex="0"
-                                    data-tip="{{ $row['name']."\n".$label.': '.$format($row['counts'][$event]) }}">
-                                    <div class="flex-1">
-                                        <div class="h-2.5 rounded-r"
-                                            style="width: {{ round($row['counts'][$event] / $barMax * 100, 2) }}%; background-color: {{ $colors[$event] }}"></div>
+                                    data-tip="{{ $row['name'] . "\n" . $label . ': ' . $format($row['counts'][$event]) }}">
+                                    <div class="w-full bg-zinc-500/20 rounded-full overflow-hidden">
+                                        <div class="flex-1">
+                                            <div class="h-2.5 rounded-r"
+                                                style="width: {{ round(($row['counts'][$event] / $barMax) * 100, 2) }}%; background-color: {{ $colors[$event] }}">
+                                            </div>
+                                        </div>
                                     </div>
-                                    <span class="w-12 text-right text-[11px] tabular-nums text-champagne">{{ $format($row['counts'][$event]) }}</span>
+                                    <span
+                                        class="w-12 text-right text-[11px] tabular-nums text-champagne">{{ $format($row['counts'][$event]) }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -154,6 +167,14 @@
                 @endforeach
             </div>
         @endif
+
+        <div class="flex items-center gap-2 bg-white/50 p-2 rounded-md mt-5">
+            @foreach ($labels as $event => $label)
+                <div class="w-full text-xs rounded text-white p-1 text-center"
+                    style="background-color: {{ $colors[$event] }}">
+                    {{ $label }}</div>
+            @endforeach
+        </div>
     </div>
 
     <div class="rounded-2xl border border-black/8 bg-black/3 p-6" data-chart>
@@ -165,14 +186,18 @@
         @else
             <ul class="mt-5 space-y-3">
                 @foreach ($videos as $video)
-                    <li tabindex="0" data-tip="{{ ($video->video ?? '(tanpa id video)')."\nDiputar: ".$format((int) $video->total) }}">
+                    <li tabindex="0"
+                        data-tip="{{ ($video->video ?? '(tanpa id video)') . "\nDiputar: " . $format((int) $video->total) }}">
                         <div class="flex items-center justify-between gap-3">
-                            <span class="break-all font-mono text-xs text-champagne">{{ $video->video ?? '(tanpa id video)' }}</span>
-                            <span class="text-xs tabular-nums text-champagne">{{ $format((int) $video->total) }}x</span>
+                            <span
+                                class="break-all font-mono text-xs text-champagne">{{ $video->video ?? '(tanpa id video)' }}</span>
+                            <span
+                                class="text-xs tabular-nums text-champagne">{{ $format((int) $video->total) }}x</span>
                         </div>
                         <div class="mt-1.5">
                             <div class="h-2.5 rounded-r"
-                                style="width: {{ round($video->total / $videoMax * 100, 2) }}%; background-color: {{ $colors['video_play'] }}"></div>
+                                style="width: {{ round(($video->total / $videoMax) * 100, 2) }}%; background-color: {{ $colors['video_play'] }}">
+                            </div>
                         </div>
                     </li>
                 @endforeach
@@ -182,7 +207,8 @@
 </div>
 
 <div id="chart-tooltip" role="tooltip"
-    class="pointer-events-none fixed z-50 hidden whitespace-pre-line rounded-lg border border-black/10 bg-ivory px-3 py-2 text-xs leading-5 text-noir shadow-lg"></div>
+    class="pointer-events-none fixed z-50 hidden whitespace-pre-line rounded-lg border border-black/10 bg-ivory px-3 py-2 text-xs leading-5 text-noir shadow-lg">
+</div>
 
 @push('scripts')
     <script>
@@ -228,7 +254,9 @@
                 chart.addEventListener('focusout', () => hide(chart));
             });
 
-            window.addEventListener('scroll', () => tooltip.classList.add('hidden'), { passive: true });
+            window.addEventListener('scroll', () => tooltip.classList.add('hidden'), {
+                passive: true
+            });
         })();
     </script>
 @endpush

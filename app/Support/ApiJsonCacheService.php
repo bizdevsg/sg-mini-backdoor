@@ -62,6 +62,33 @@ class ApiJsonCacheService
         $this->refreshClientAreaTiktokVideo();
     }
 
+    public function ensureClientAreaVideoCache(): void
+    {
+        if (! $this->cacheExists('client-area-videos')) {
+            $this->refreshClientAreaVideo();
+        }
+    }
+
+    public function refreshClientAreaVideo(): void
+    {
+        $items = \App\Models\ClientAreaVideo::query()
+            ->where('is_active', true)
+            ->latest()
+            ->get()
+            ->map(fn (\App\Models\ClientAreaVideo $video) => (new \App\Http\Resources\ClientAreaVideoResource($video))->resolve())
+            ->all();
+
+        $this->write('client-area-videos', $items);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function clientAreaVideoItems(): array
+    {
+        return $this->readItems('client-area-videos');
+    }
+
     public function ensureBannerCache(): void
     {
         if ($this->cacheExists('banner-v2')) {

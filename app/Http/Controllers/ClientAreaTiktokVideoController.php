@@ -20,7 +20,9 @@ class ClientAreaTiktokVideoController extends Controller
 
     public function index(Request $request): View
     {
+        // Menu ini khusus YouTube; TikTok dikelola di Video Client Area.
         $videos = ClientAreaTiktokVideo::query()
+            ->where('platform', ClientAreaTiktokVideo::PLATFORM_YOUTUBE)
             ->when(
                 $request->string('search')->isNotEmpty(),
                 function ($query) use ($request): void {
@@ -40,8 +42,8 @@ class ClientAreaTiktokVideoController extends Controller
 
         return view('client-area-tiktok-videos.index', [
             'videos' => $videos,
-            'activeCount' => ClientAreaTiktokVideo::query()->where('is_active', true)->count('*'),
-            'inactiveCount' => ClientAreaTiktokVideo::query()->where('is_active', false)->count('*'),
+            'activeCount' => ClientAreaTiktokVideo::query()->where('platform', ClientAreaTiktokVideo::PLATFORM_YOUTUBE)->where('is_active', true)->count('*'),
+            'inactiveCount' => ClientAreaTiktokVideo::query()->where('platform', ClientAreaTiktokVideo::PLATFORM_YOUTUBE)->where('is_active', false)->count('*'),
         ]);
     }
 
@@ -66,6 +68,8 @@ class ClientAreaTiktokVideoController extends Controller
 
     public function edit(ClientAreaTiktokVideo $clientAreaTiktokVideo): View
     {
+        abort_if($clientAreaTiktokVideo->platform === ClientAreaTiktokVideo::PLATFORM_TIKTOK, 404);
+
         return view('client-area-tiktok-videos.edit', [
             'video' => $clientAreaTiktokVideo,
         ]);
@@ -75,6 +79,8 @@ class ClientAreaTiktokVideoController extends Controller
         UpdateClientAreaTiktokVideoRequest $request,
         ClientAreaTiktokVideo $clientAreaTiktokVideo,
     ): RedirectResponse {
+        abort_if($clientAreaTiktokVideo->platform === ClientAreaTiktokVideo::PLATFORM_TIKTOK, 404);
+
         $data = $request->safe()->except('video_file');
         $oldFile = $clientAreaTiktokVideo->file_path;
         if ($request->hasFile('video_file')) {
@@ -93,6 +99,9 @@ class ClientAreaTiktokVideoController extends Controller
 
     public function destroy(ClientAreaTiktokVideo $clientAreaTiktokVideo): RedirectResponse
     {
+        // File video TikTok dipakai bersama oleh Video Client Area, jadi tidak boleh dihapus dari sini.
+        abort_if($clientAreaTiktokVideo->platform === ClientAreaTiktokVideo::PLATFORM_TIKTOK, 404);
+
         $filePath = $clientAreaTiktokVideo->file_path;
         $clientAreaTiktokVideo->delete();
         if ($filePath) {

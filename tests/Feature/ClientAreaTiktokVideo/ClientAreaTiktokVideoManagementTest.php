@@ -217,17 +217,13 @@ test('youtube video id is extracted from embed, watch, short link and iframe cod
     'iframe code' => '<iframe width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=abc" title="YouTube" allowfullscreen></iframe>',
 ]);
 
-test('tiktok video url is detected and stored with the tiktok platform', function () {
+test('tiktok video url is rejected on the youtube video menu', function () {
     $user = User::factory()->superadmin()->create();
     $url = 'https://www.tiktok.com/@solid.prime/video/7700863615682858247';
 
     $this->actingAs($user)
         ->post(route('tiktok-videos.store'), ['video_url' => $url, 'title' => 'Video'])
-        ->assertRedirect(route('tiktok-videos.index'));
+        ->assertSessionHasErrors('platform');
 
-    $video = ClientAreaTiktokVideo::query()->firstOrFail();
-
-    expect($video->platform)->toBe('tiktok')
-        ->and($video->video_id)->toBe('7700863615682858247')
-        ->and($video->video_url)->toBe($url);
+    expect(ClientAreaTiktokVideo::query()->count())->toBe(0);
 });

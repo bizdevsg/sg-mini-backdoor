@@ -177,6 +177,7 @@ class CrudUndoService
             Legalitas::class => $this->apiJsonCacheService->refreshLegalitas(),
             TradingviewSymbol::class => $this->apiJsonCacheService->refreshTradingviewSymbol(),
             ClientAreaTiktokVideo::class => $this->apiJsonCacheService->refreshClientAreaTiktokVideo(),
+            \App\Models\ClientAreaVideo::class => $this->apiJsonCacheService->refreshClientAreaVideo(),
             CompanyProfile::class => $this->apiJsonCacheService->refreshCompanyProfile(),
             TermsAndCondition::class => $this->apiJsonCacheService->refreshTermsAndConditions(),
             PrivacyPolicy::class => $this->apiJsonCacheService->refreshPrivacyPolicy(),

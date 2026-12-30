@@ -17,19 +17,23 @@
         </div>
 
         <div class="rounded-2xl border border-black/8 bg-black/3 px-5 py-4">
-            <form action="{{ route('brochure-stats.index') }}" method="GET" class="grid gap-3 md:grid-cols-[1fr_1fr_2fr_auto] md:items-end">
+            <form action="{{ route('brochure-stats.index') }}" method="GET"
+                class="grid gap-3 md:grid-cols-[1fr_1fr_2fr_auto] md:items-end">
                 <div>
-                    <label for="from" class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-smoke">Dari</label>
+                    <label for="from"
+                        class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-smoke">Dari</label>
                     <input type="date" id="from" name="from" value="{{ $from }}"
                         class="w-full rounded-xl border border-black/8 bg-onyx px-4 py-2.5 text-sm text-champagne focus:border-gold/35 focus:outline-none focus:ring-2 focus:ring-gold/12">
                 </div>
                 <div>
-                    <label for="to" class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-smoke">Sampai</label>
+                    <label for="to"
+                        class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-smoke">Sampai</label>
                     <input type="date" id="to" name="to" value="{{ $to }}"
                         class="w-full rounded-xl border border-black/8 bg-onyx px-4 py-2.5 text-sm text-champagne focus:border-gold/35 focus:outline-none focus:ring-2 focus:ring-gold/12">
                 </div>
                 <div>
-                    <label for="sales" class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-smoke">Sales</label>
+                    <label for="sales"
+                        class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-smoke">Sales</label>
                     <select id="sales" name="sales"
                         class="w-full rounded-xl border border-black/8 bg-onyx px-4 py-2.5 text-sm text-champagne focus:border-gold/35 focus:outline-none focus:ring-2 focus:ring-gold/12">
                         <option value="all" @selected($salesFilter === 'all')>Semua sales</option>
@@ -70,7 +74,8 @@
             <div class="overflow-x-auto">
                 <table class="min-w-full">
                     <thead>
-                        <tr class="border-b border-black/6 bg-noir/50 text-left text-[10px] font-semibold uppercase tracking-[0.18em] text-smoke/70">
+                        <tr
+                            class="border-b border-black/6 bg-noir/50 text-left text-[10px] font-semibold uppercase tracking-[0.18em] text-smoke/70">
                             <th class="px-6 py-3.5">Sales</th>
                             @foreach (\App\Models\BrochureEvent::SUMMARY_EVENTS as $label)
                                 <th class="px-4 py-3.5 text-right">{{ $label }}</th>
@@ -87,12 +92,14 @@
                                     @endif
                                 </td>
                                 @foreach ($row['counts'] as $count)
-                                    <td class="px-4 py-4 text-right text-sm text-champagne">{{ number_format($count, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-4 text-right text-sm text-champagne">
+                                        {{ number_format($count, 0, ',', '.') }}</td>
                                 @endforeach
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-10 text-center text-sm text-smoke">Sales tidak ditemukan.</td>
+                                <td colspan="5" class="px-6 py-10 text-center text-sm text-smoke">Sales tidak ditemukan.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>

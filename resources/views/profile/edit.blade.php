@@ -44,7 +44,6 @@
         </div>
 
         <div class="grid items-start gap-6 xl:grid-cols-3">
-
             {{-- Forms --}}
             <div class="space-y-6 xl:col-span-2">
                 <div class="{{ $cardClass }} space-y-5" data-profile-card>
@@ -87,6 +86,7 @@
                                     </p>
                                 @endif
                             </div>
+
                             <div>
                                 <label for="email" class="{{ $labelClass }}">Alamat Email</label>
                                 <input type="email" id="email" name="email"
@@ -97,6 +97,7 @@
                                     </p>
                                 @endif
                             </div>
+
                             <div class="md:col-span-2">
                                 <label for="profile_current_password" class="{{ $labelClass }}">Password</label>
                                 <input type="password" id="profile_current_password" name="current_password"

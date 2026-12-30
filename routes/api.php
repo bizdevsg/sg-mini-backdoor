@@ -41,6 +41,8 @@ Route::prefix('v1')->middleware(['api.activity.log', 'api.blacklist', 'api.setti
         Route::get('/', [ClientAreaTiktokVideoApiController::class, 'index'])->defaults('platform', 'tiktok');
     });
 
+    Route::get('video-client-area', [\App\Http\Controllers\Api\ClientAreaVideoApiController::class, 'index']);
+
     Route::prefix('video-youtube')->group(function () {
         Route::get('/', [ClientAreaTiktokVideoApiController::class, 'index'])->defaults('platform', 'youtube');
     });

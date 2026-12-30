@@ -1,6 +1,8 @@
 ## [Unreleased]
 
 ### Added
+- Menu **Video Client Area** (dropdown Video) dengan tabel baru `client_area_videos` dan API `GET /api/v1/video-client-area`; video TikTok yang ada disalin ke tabel ini. Perlu menjalankan migration.
+- Dokumentasi khusus API Video YouTube di `docs/api-video-youtube.md` untuk developer frontend/mobile, dan contoh respons di Bruno "List Videos YouTube" yang sebelumnya kosong dilengkapi. Dokumentasi video juga menjelaskan bahwa video TikTok tidak dipakai di mobile apps, dan bahwa API Video YouTube dipakai untuk Video Edukasi. Endpoint `/video-youtube` kini disebut "API Video Edukasi" di dokumentasi, Bruno, dan halaman Dokumentasi API; URL-nya tidak berubah.
 - 2FA opsional memakai aplikasi authenticator (TOTP): aktifkan dari Profil Saya, kode cadangan sekali pakai (bisa diunduh sebagai .txt), langkah verifikasi saat login, dan tombol reset oleh superadmin di User Management. Perlu package `pragmarx/google2fa` dan `bacon/bacon-qr-code` serta migration.
 - Halaman Profil Saya (`/profil`, dibuka lewat kartu user di bawah sidebar) untuk semua role: info akun, ubah nama dan email (ganti email wajib password), riwayat login, dan ganti password. Ganti password wajib memasukkan password lama; setelah diganti, sesi lain dan "ingat saya" di perangkat lain dikeluarkan.
 - Max. Lot pada Specs Produk boleh dikosongkan (API mengirim `null`).
@@ -13,12 +15,16 @@
 - Video brosur bisa diupload sebagai file WebM (maksimal 50 MB). Link YouTube tetap bisa dipakai sebagai pilihan lain, dan video lama tetap tampil sampai diganti.
 
 ### Changed
+- Daftar Perbandingan per Sales di halaman Statistik Brosur dibatasi tingginya dan bisa di-scroll, agar kartunya tidak terlalu panjang.
+- `GET /api/v1/video-tiktok` tetap aktif tetapi selalu mengembalikan data kosong; klien harus pindah ke `/api/v1/video-client-area`. Data lama tidak dihapus.
+- Menu Video lama kini khusus YouTube; link TikTok ditolak di sana.
 - API brosur sekarang wajib API key, Origin yang terdaftar, dan ikut blacklist IP. Frontend brosur harus mengirim header `X-API-Key`.
 - Endpoint brosur digabung ke grup API v2: ikut tercatat di log API (IP dan user agent pengunjung), batas 120 request per menit, dan header cache v2.
 - Error dan akses ditolak pada endpoint brosur kini ikut dicatat di System Logs kategori Error (termasuk IP), sama seperti API lain; pengecualian privasi sebelumnya dicabut.
 - API publik brosur (`/sales/{slug}`, `/brochure/events`, `/brochure/videos`) dipindah dari `/api/v1` ke `/api/v2`. Alamat v1 sudah tidak tersedia, jadi frontend brosur harus diperbarui bersamaan dengan deploy.
 
 ### Fixed
+- Keterangan warna di bawah grafik Perbandingan per Sales (halaman Statistik Brosur) kini menampilkan nama metrik masing-masing, bukan "Brosur dibuka" di semua kotak.
 - Mendaftarkan modul API Video YouTube, Video Tutorial, Banner Promo, Banner Reguler, dan Glosarium di katalog System Logs sehingga tidak lagi terbaca Unknown pada log API baru; log lama tetap tersimpan dengan subject Unknown.
 - Memperjelas pesan validasi dan petunjuk pilihan notifikasi breaking news UAT agar penyebab error dan kebutuhan mencentang breaking news mudah diketahui.
 - Memperbaiki error 500 pada API Video TikTok akibat import Storage ganda serta menghapus deklarasi duplikat terkait upload.
