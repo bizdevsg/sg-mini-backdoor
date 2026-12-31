@@ -30,7 +30,7 @@ function videoPayload(array $overrides = []): array
     ], $overrides);
 }
 
-test('guests and non superadmins cannot read or change videos', function (?UserRole $role) {
+test('guests and admin hosts cannot read or change videos', function (?UserRole $role) {
     $video = BrochureVideo::factory()->create(['title' => 'Asli', 'sort_order' => 1]);
     $other = BrochureVideo::factory()->create(['sort_order' => 2]);
 
@@ -59,7 +59,6 @@ test('guests and non superadmins cannot read or change videos', function (?UserR
         ->and($other->fresh()->sort_order)->toBe(2);
 })->with([
     'tamu' => [null],
-    'admin' => [UserRole::Admin],
     'admin host' => [UserRole::AdminHost],
 ]);
 

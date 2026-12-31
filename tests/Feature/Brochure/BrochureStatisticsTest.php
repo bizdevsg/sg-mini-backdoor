@@ -155,10 +155,11 @@ test('events api works cross origin without csrf or session', function () {
 test('statistics page needs the brochure permission', function () {
     $this->get(route('brochure-stats.index'))->assertRedirect(route('login'));
 
-    foreach ([UserRole::Admin, UserRole::AdminHost] as $role) {
-        $this->actingAs(User::factory()->create(['role' => $role]));
-        expect($this->get(route('brochure-stats.index'))->status())->not->toBe(200);
-    }
+    $this->actingAs(User::factory()->create(['role' => UserRole::AdminHost]));
+    expect($this->get(route('brochure-stats.index'))->status())->not->toBe(200);
+
+    $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+    $this->get(route('brochure-stats.index'))->assertSuccessful();
 });
 
 test('statistics are summarised per sales and date range', function () {

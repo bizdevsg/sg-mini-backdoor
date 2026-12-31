@@ -49,6 +49,7 @@ Route::middleware(['auth', 'admin.panel.access', 'admin.data.log', 'crud.undo.ca
         ->name('jadwal-live.notify');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/crud-undo', CrudUndoController::class)->name('crud-undo.perform');
+    Route::get('/tools/qr-generator', \App\Http\Controllers\QrGeneratorController::class)->name('tools.qr-generator');
     Route::prefix('banner')
         ->name('banner.')
         ->group(function () {

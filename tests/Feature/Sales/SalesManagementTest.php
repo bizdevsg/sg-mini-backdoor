@@ -32,7 +32,7 @@ test('guests cannot open pages or run actions', function () {
         ->and($sales->fresh()->is_active)->toBeTrue();
 });
 
-test('non superadmin roles cannot read or change sales', function (UserRole $role) {
+test('admin host cannot read or change sales', function (UserRole $role) {
     $sales = Sales::factory()->create(['name' => 'Asli']);
     $this->actingAs(User::factory()->create(['role' => $role]));
 
@@ -45,14 +45,17 @@ test('non superadmin roles cannot read or change sales', function (UserRole $rol
         ->and($sales->fresh()->name)->toBe('Asli')
         ->and($sales->fresh()->is_active)->toBeTrue();
 })->with([
-    'admin' => UserRole::Admin,
     'admin host' => UserRole::AdminHost,
 ]);
 
-test('sidebar menu only shows for superadmin', function () {
-    $this->actingAs(User::factory()->create())
+test('sidebar menu shows for admin and superadmin only', function () {
+    $this->actingAs(User::factory()->adminHost()->create())
         ->get(route('dashboard'))
         ->assertDontSee('Brosur Interaktif');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertSee('Brosur Interaktif');
 
     $this->actingAs(User::factory()->superadmin()->create())
         ->get(route('dashboard'))

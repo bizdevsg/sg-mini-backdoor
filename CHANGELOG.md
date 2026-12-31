@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Menu **Tools** > **QR Generator** (`/tools/qr-generator`) untuk Admin dan Superadmin: membuat QR code dari link atau teks (maksimal 500 karakter) dan mengunduhnya sebagai PNG atau SVG. Tidak ada dependency atau migration baru.
 - Menu **Video Client Area** (dropdown Video) dengan tabel baru `client_area_videos` dan API `GET /api/v1/video-client-area`; video TikTok yang ada disalin ke tabel ini. Perlu menjalankan migration.
 - Dokumentasi khusus API Video YouTube di `docs/api-video-youtube.md` untuk developer frontend/mobile, dan contoh respons di Bruno "List Videos YouTube" yang sebelumnya kosong dilengkapi. Dokumentasi video juga menjelaskan bahwa video TikTok tidak dipakai di mobile apps, dan bahwa API Video YouTube dipakai untuk Video Edukasi. Endpoint `/video-youtube` kini disebut "API Video Edukasi" di dokumentasi, Bruno, dan halaman Dokumentasi API; URL-nya tidak berubah.
 - 2FA opsional memakai aplikasi authenticator (TOTP): aktifkan dari Profil Saya, kode cadangan sekali pakai (bisa diunduh sebagai .txt), langkah verifikasi saat login, dan tombol reset oleh superadmin di User Management. Perlu package `pragmarx/google2fa` dan `bacon/bacon-qr-code` serta migration.
@@ -15,6 +16,8 @@
 - Video brosur bisa diupload sebagai file WebM (maksimal 50 MB). Link YouTube tetap bisa dipakai sebagai pilihan lain, dan video lama tetap tampil sampai diganti.
 
 ### Changed
+- Tampilan menu sidebar tanpa dropdown (Beranda, Brosur Interaktif, Notifikasi Push, User Management) diseragamkan dengan menu dropdown: warna dan ukuran ikon serta teksnya sama.
+- Menu **Brosur Interaktif** (Sales, Statistik, Video Brosur, Testimoni, Specs Produk) kini juga bisa diakses role Admin, termasuk tambah, ubah, dan hapus. Admin Host tetap tidak bisa.
 - Daftar Perbandingan per Sales di halaman Statistik Brosur dibatasi tingginya dan bisa di-scroll, agar kartunya tidak terlalu panjang.
 - `GET /api/v1/video-tiktok` tetap aktif tetapi selalu mengembalikan data kosong; klien harus pindah ke `/api/v1/video-client-area`. Data lama tidak dihapus.
 - Menu Video lama kini khusus YouTube; link TikTok ditolak di sana.

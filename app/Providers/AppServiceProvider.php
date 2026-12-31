@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('manage-user-management', fn (User $user): bool => $user->isSuperadmin());
         Gate::define('send-push-notification', fn (User $user): bool => $user->isSuperadmin());
-        Gate::define('manage-brochure', fn (User $user): bool => $user->isSuperadmin());
+        Gate::define('manage-brochure', fn (User $user): bool => $user->isSuperadmin() || $user->isAdmin());
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = Str::lower((string) $request->string('email'));

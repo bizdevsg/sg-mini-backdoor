@@ -243,6 +243,26 @@
         ];
     }
 
+    if (!$isAdminHost) {
+        $navigationSections[] = [
+            'heading' => null,
+            'items' => [
+                [
+                    'label' => 'Tools',
+                    'icon' => 'fa-solid fa-screwdriver-wrench',
+                    'children' => [
+                        [
+                            'label' => 'QR Generator',
+                            'icon' => 'fa-solid fa-qrcode',
+                            'href' => route('tools.qr-generator'),
+                            'active' => request()->routeIs('tools.qr-generator'),
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
     if ($canManageUserManagement) {
         $navigationSections[] = [
             'heading' => 'Sistem',
@@ -401,10 +421,9 @@
                     </details>
                 @else
                     <a href="{{ $item['href'] }}"
-                        class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium transition-all duration-200 border-l-2 {{ $item['active'] ? $theme['active_sidebar'] : 'border-transparent text-smoke hover:bg-black/5 hover:text-ivory' }}">
-                        <i
-                            class="{{ $item['icon'] }} w-4 text-center text-[13px] {{ $item['active'] ? $theme['text'] : 'text-smoke/70' }}"></i>
-                        <span>{{ $item['label'] }}</span>
+                        class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 border-l-2 {{ $item['active'] ? $theme['active_sidebar'] : 'border-transparent text-ivory hover:bg-black/5' }}">
+                        <i class="{{ $item['icon'] }} w-4 text-center {{ $theme['text'] }}"></i>
+                        <span class="font-semibold">{{ $item['label'] }}</span>
                     </a>
                 @endif
             @endforeach
